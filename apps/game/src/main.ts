@@ -34,6 +34,7 @@ import {
 } from './game/settings.ts';
 import { GameUpdates } from './game/updates.ts';
 import { BestTimesBoard } from './game/bestTimes.ts';
+import { TimesUploadRow } from './game/timesUpload.ts';
 import { TRACKS, trackById } from './game/tracks.ts';
 import { itemSkin } from './game/itemSkins.ts';
 import { AutoQuality, FpsMeter, LEVELS } from './game/quality.ts';
@@ -296,15 +297,26 @@ settingsEl.addEventListener('click', (e) => {
   if (e.target === settingsEl) toggleSettings(false);
 });
 let settingsSel = 0;
-/** The last row of the menu is "Check for updates" (on the laptop running the game only). */
-const updateRow = () => (updates.enabled ? SETTING_ROWS.length : -1);
-const settingsCount = () => SETTING_ROWS.length + (updates.enabled ? 1 : 0);
+/**
+ * After the race settings come rows that do something when pressed, on the laptop running the
+ * game only: "Game updates" and "Best times on GitHub".
+ */
+const actionRows = () =>
+  [
+    { label: 'Game updates', ctl: updates },
+    { label: 'Best times on GitHub', ctl: timesUpload },
+  ].filter((r) => r.ctl.enabled);
+const actionAt = (i: number) => actionRows()[i - SETTING_ROWS.length];
+const settingsCount = () => SETTING_ROWS.length + actionRows().length;
 function renderSettings(): void {
   const h = humansNow();
-  const u = updates.view();
-  const updRow = updates.enabled
-    ? `<div class="set-row set-update ${settingsSel === updateRow() ? 'sel' : ''} ${u.busy ? 'busy' : ''}" data-i="${updateRow()}" data-update="1"><span class="set-label">Game updates</span><span class="set-val"><span>${u.action}</span></span><div class="set-note">${u.note}</div></div>`
-    : '';
+  const updRow = actionRows()
+    .map((r, j) => {
+      const u = r.ctl.view();
+      const i = SETTING_ROWS.length + j;
+      return `<div class="set-row set-update ${settingsSel === i ? 'sel' : ''} ${u.busy ? 'busy' : ''}" data-i="${i}" data-update="1"><span class="set-label">${r.label}</span><span class="set-val"><span>${u.action}</span></span><div class="set-note">${u.note}</div></div>`;
+    })
+    .join('');
   settingsEl.innerHTML = `<div class="pause-menu settings-menu"><h2>RACE SETTINGS</h2>${SETTING_ROWS.map(
     (r, i) =>
       `<div class="set-row ${i === settingsSel ? 'sel' : ''}" data-i="${i}"><span class="set-label">${r.label}</span><span class="set-val"><b data-d="-1">◀</b><span>${r.value(settings, h)}</span><b data-d="1">▶</b></span><div class="set-note">${r.note(settings, h)}</div></div>`,
@@ -315,7 +327,7 @@ function renderSettings(): void {
   settingsEl.querySelectorAll<HTMLElement>('.set-row').forEach((row) => {
     row.onclick = () => {
       settingsSel = Number(row.dataset.i);
-      if (row.dataset.update) updates.press();
+      if (row.dataset.update) actionAt(settingsSel)?.ctl.press();
       renderSettings();
     };
     row.querySelectorAll<HTMLElement>('b[data-d]').forEach((b) => {
@@ -328,7 +340,7 @@ function renderSettings(): void {
   });
 }
 function changeSetting(dir: number): void {
-  if (settingsSel === updateRow()) return;
+  if (actionAt(settingsSel)) return;
   SETTING_ROWS[settingsSel]!.step(settings, dir);
   saveSettings(settings);
   renderSettings();
@@ -339,6 +351,7 @@ function toggleSettings(open = settingsEl.hidden): void {
   settingsEl.hidden = !open;
   if (open) {
     members.forEach((m) => (m.ready = false));
+    timesUpload.refresh();
     renderSettings();
   }
   renderLobby();
@@ -347,14 +360,18 @@ function moveSettings(d: number): void {
   settingsSel = (settingsSel + d + settingsCount()) % settingsCount();
   renderSettings();
 }
-/** Enter / A in the settings: on "Game updates" it checks or installs; anywhere else, done. */
+/** Enter / A in the settings: on an action row ("Game updates"…) it presses it; else, done. */
 function settingsConfirm(): void {
-  if (settingsSel === updateRow()) {
-    updates.press();
+  const a = actionAt(settingsSel);
+  if (a) {
+    a.ctl.press();
     renderSettings();
   } else toggleSettings(false);
 }
 const updates = new GameUpdates(() => {
+  if (!settingsEl.hidden) renderSettings();
+});
+const timesUpload = new TimesUploadRow(() => {
   if (!settingsEl.hidden) renderSettings();
 });
 
@@ -721,7 +738,10 @@ function startRace(players: PlayerSetup[], laps = lapsFor()): void {
     const fresh = bestTimes.record(
       trackId,
       laps,
-      order.filter((r) => r.human).map((r) => ({ name: r.name, vehicle: r.vehicle, time: r.time })),
+      // Real players only: never the AI racers, nor a player's kart the computer drove.
+      order
+        .filter((r) => r.human && !r.assisted)
+        .map((r) => ({ name: r.name, vehicle: r.vehicle, time: r.time })),
     );
     const board = bestTimes.html(trackId, track().def.name, laps, fresh);
     if (cup) {
@@ -735,14 +755,14 @@ function startRace(players: PlayerSetup[], laps = lapsFor()): void {
         board,
       );
     } else
-      ui.innerHTML = `<div class="results"><h2>RESULTS</h2>${order
+      ui.innerHTML = `<div class="results wide"><h2>RESULTS</h2><div class="res-cols"><div class="res-col">${order
         .map(
           (r, i) =>
             `<div class="row ${r.human ? 'human' : ''}"><span>${i + 1}</span><span><i class="sw" style="background:${r.color}"></i>${r.name} · ${r.vehicle}</span><span>${Number.isNaN(r.time) ? '--' : r.time.toFixed(2) + 's'}</span></div>`,
         )
         .join(
           '',
-        )}${board}<div class="hint">Press A / Enter, or tap Continue on your phone</div></div>`;
+        )}</div>${board}</div><div class="hint">Press A / Enter, or tap Continue on your phone</div></div>`;
     order.forEach((r, i) => {
       const m = members.find((x) => x.name === r.name && r.human);
       if (m?.kind === 'phone' && m.slot !== undefined)

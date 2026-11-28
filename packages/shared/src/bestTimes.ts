@@ -1,5 +1,5 @@
 /**
- * The best times board: the 5 fastest race times on each track (for each number of laps),
+ * The best times board: the 10 fastest race times on each track (for each number of laps),
  * kept across sessions. The laptop's server saves it to a file (saves/best-times.json); the
  * game keeps a copy in the browser too, for couch mode without the server.
  */
@@ -14,7 +14,7 @@ export interface BestTime {
 /** Track and laps ("farm:3") → its fastest times, quickest first. */
 export type BestTimes = Record<string, BestTime[]>;
 
-export const BEST_TIMES_KEPT = 5;
+export const BEST_TIMES_KEPT = 10;
 export const bestTimesKey = (track: string, laps: number) => `${track}:${laps}`;
 
 const valid = (e: unknown): e is BestTime => {
@@ -30,7 +30,7 @@ const valid = (e: unknown): e is BestTime => {
   );
 };
 
-/** Put times into one track's list: quickest first, the top 5, no repeats of the same run. */
+/** Put times into one track's list: quickest first, the top 10, no repeats of the same run. */
 export function addTimes(list: BestTime[], times: unknown[]): BestTime[] {
   const all = [...list, ...times.filter(valid)].map((t) => ({
     name: t.name.slice(0, 24),

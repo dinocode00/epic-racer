@@ -96,10 +96,30 @@ Racing tips:
 
 ## Best times
 
-The 5 fastest race times on each track (for each number of laps) are kept between sessions.
-They show on the results screen after every race (new ones marked **NEW!**), and the lobby
-shows the track's record. The laptop's server saves them in `saves/best-times.json` in the game
-folder (not uploaded anywhere); a copy is kept in the browser too.
+The 10 fastest race times on each track (for each number of laps) are kept between sessions.
+Only real players count: never the AI racers, nor a player's kart the computer drove for part
+of the race (a phone that dropped out, demo mode). They show on the results screen after every
+race (new ones marked **NEW!**), and the lobby shows the track's record. The laptop's server
+saves them in `saves/best-times.json` in the game folder; a copy is kept in the browser too.
+
+### Uploading them to GitHub
+
+The laptop can also upload the board to this repository (`records/best-times.json`) after
+every race. Set it up once:
+
+1. On GitHub: your picture → **Settings** → **Developer settings** → **Personal access tokens**
+   → **Fine-grained tokens** → **Generate new token**.
+2. Name it (say "Epic Racer laptop") and pick the longest expiration offered.
+3. **Repository access**: **Only select repositories** → `dinocode00/epic-racer`.
+4. **Permissions** → **Repository permissions** → **Contents**: **Read and write**.
+5. **Generate token** and copy it.
+6. In the game on the laptop: **⚙ Settings → Best times on GitHub** → **Set up**, paste it, OK.
+
+The token is saved on the laptop only (`.tools/github-token`, never uploaded). From then on
+the row shows when the board was last uploaded, and **Upload now** sends it straight away.
+Offline? It tries again every few minutes. When the token expires, the row says so: press it,
+remove the old token, and set up a new one. Times already on GitHub (say, from another
+computer) are merged in, and uploaded times don't count as game updates.
 
 ## Developer URL options
 

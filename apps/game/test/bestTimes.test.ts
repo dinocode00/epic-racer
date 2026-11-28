@@ -4,12 +4,13 @@ import { addTimes, bestTimesKey, mergeBestTimes } from '@epic/shared';
 const run = (name: string, time: number, at = 1) => ({ name, vehicle: 'Pod Racer', time, at });
 
 describe('best times board', () => {
-  it('keeps the 5 fastest, quickest first', () => {
-    const list = addTimes(
-      [],
-      [run('a', 90), run('b', 80), run('c', 100), run('d', 85), run('e', 95), run('f', 70)],
-    );
-    expect(list.map((t) => t.name)).toEqual(['f', 'b', 'd', 'a', 'e']);
+  it('keeps the 10 fastest, quickest first', () => {
+    const times = Array.from({ length: 14 }, (_, i) => run(`p${i}`, 100 - i * 2, i));
+    const list = addTimes([], times);
+    expect(list).toHaveLength(10);
+    expect(list[0]!.name).toBe('p13');
+    expect(list[9]!.name).toBe('p4');
+    expect(list.map((t) => t.time)).toEqual([...list.map((t) => t.time)].sort((a, b) => a - b));
   });
 
   it("merges two boards without counting the same run twice, and drops what isn't a time", () => {

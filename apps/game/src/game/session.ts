@@ -71,8 +71,18 @@ export class RaceSession {
   private minimap: Minimap;
   private focus: THREE.Vector3[] = [];
   onFinished?: (
-    order: { name: string; color: string; vehicle: string; human: boolean; time: number }[],
+    order: {
+      name: string;
+      color: string;
+      vehicle: string;
+      human: boolean;
+      /** A player's kart the computer drove for part of the race (phone dropped out, demo). */
+      assisted: boolean;
+      time: number;
+    }[],
   ) => void;
+  /** Player karts the computer has driven at some point this race (their times don't count). */
+  private assisted = new Set<number>();
   private finishedFired = false;
   private names: string[];
   private colors: string[];
@@ -202,6 +212,7 @@ export class RaceSession {
   /** Run the simulation forward instantly (for screenshots and tests). */
   fastForward(seconds: number): void {
     const steps = Math.round(seconds * 60);
+    for (const ki of this.humans) this.assisted.add(ki);
     for (let i = 0; i < steps; i++) this.stepSim();
   }
 
@@ -213,6 +224,7 @@ export class RaceSession {
       if (!away && !this.players[i]!.autopilot && this.autoBrains.has(ki))
         this.autoBrains.delete(ki);
       const brain = this.autoBrains.get(ki);
+      if (brain) this.assisted.add(ki);
       pads[ki] = brain
         ? aiDrive(brain, this.race.karts[ki]!, this.race.track, this.race.leaderProgress, STEP)
         : (this.pads[i] ?? neutralPad());
@@ -335,6 +347,7 @@ export class RaceSession {
           color: this.colors[k.id]!,
           vehicle: k.vehicle.name,
           human: this.humans.includes(k.id),
+          assisted: this.assisted.has(k.id),
           time: k.finished ? k.finishTime : NaN,
         })),
       );

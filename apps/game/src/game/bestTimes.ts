@@ -1,5 +1,5 @@
 /**
- * The best times board (⏱ the 5 fastest race times on each track, for each number of laps).
+ * The best times board (⏱ the 10 fastest race times on each track, for each number of laps).
  * Saved by the laptop's server in saves/best-times.json, so it lasts between sessions; this
  * browser keeps a copy too, so couch mode without the server still remembers (and hands its
  * times to the server the next time there is one).
@@ -84,7 +84,7 @@ export class BestTimesBoard {
     return best ? `⏱ Record <b>${best.time.toFixed(2)}s</b> · ${esc(best.name)}` : '';
   }
 
-  /** The board for the results screen, with the times just set marked NEW. */
+  /** The board for the results screen (top 10), with the times just set marked NEW. */
   html(track: string, trackName: string, laps: number, fresh: BestTime[]): string {
     const list = this.top(track, laps);
     const rows = list.length
@@ -100,6 +100,6 @@ export class BestTimesBoard {
           })
           .join('')
       : '<div class="none">No times yet: finish a race to set one.</div>';
-    return `<div class="best-times"><h3>⏱ BEST TIMES · ${esc(trackName)} · ${laps} lap${laps === 1 ? '' : 's'}</h3>${rows}</div>`;
+    return `<div class="best-times"><h3>⏱ BEST TIMES · ${esc(trackName)} · ${laps} lap${laps === 1 ? '' : 's'}</h3><div class="list">${rows}</div></div>`;
   }
 }
