@@ -13,20 +13,23 @@
 import type { Duplex } from 'node:stream';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { createServer as createHttpsServer } from 'node:https';
-import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
 import { networkInterfaces } from 'node:os';
 import { dirname, extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import QRCode from 'qrcode';
+import { REPO_TIMES_PATH, TimesUpload, boardFile } from './timesUpload.ts';
 import { generate as generateCert } from 'selfsigned';
 import { WebSocketServer, type WebSocket, type RawData } from 'ws';
 import {
+  type BestTimes,
   DEFAULT_PORT,
   type HostToServer,
   type PadToHost,
   type ServerInfo,
   type ServerToHost,
   WS_PATH,
+  mergeBestTimes,
   prefixSlot,
 } from '@epic/shared';
 
@@ -248,8 +251,99 @@ async function handleUpdate(
   }
 }
 
+// ---- Best times: the 5 fastest race times on each track, kept in a file between sessions ----
+const TIMES_FILE = join(ROOT, 'saves', 'best-times.json');
+let times: BestTimes | null = null;
+let saving: Promise<void> = Promise.resolve();
+async function loadTimes(): Promise<BestTimes> {
+  if (!times) {
+    let board: BestTimes = {};
+    // This computer's own file, and the copy in the repository (uploaded from here or elsewhere).
+    for (const f of [TIMES_FILE, join(ROOT, REPO_TIMES_PATH)]) {
+      try {
+        board = mergeBestTimes(board, JSON.parse(await readFile(f, 'utf8')));
+      } catch {
+        // Not there yet.
+      }
+    }
+    times = board;
+  }
+  return times;
+}
+/** Write the board to this computer's file (one write at a time, never half a file). */
+function saveTimes(): Promise<void> {
+  const snapshot = JSON.stringify(times, null, 2);
+  saving = saving.then(async () => {
+    try {
+      await mkdir(dirname(TIMES_FILE), { recursive: true });
+      await writeFile(TIMES_FILE + '.tmp', snapshot);
+      await rename(TIMES_FILE + '.tmp', TIMES_FILE);
+    } catch (e) {
+      console.log(`  Couldn't save the best times: ${(e as Error).message}`);
+    }
+  });
+  return saving;
+}
+const upload = new TimesUpload(
+  ROOT,
+  () => times ?? {},
+  (remote) => {
+    const before = boardFile(times ?? {});
+    times = mergeBestTimes(times ?? {}, remote);
+    if (boardFile(times) !== before) void saveTimes();
+  },
+);
+void loadTimes().then(() => upload.start());
+function readBody(req: IncomingMessage, max = 64_000): Promise<string> {
+  return new Promise((ok, fail) => {
+    let body = '';
+    req.on('data', (c: Buffer) => {
+      body += c.toString();
+      if (body.length > max) (req.destroy(), fail(new Error('too big')));
+    });
+    req.on('end', () => ok(body));
+    req.on('error', fail);
+  });
+}
+/** ⚙ Settings → Best times on GitHub: status, set or remove the token, upload now. */
+async function handleUpload(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  if (!fromThisComputer(req))
+    return json(res, 403, { error: 'Only on the laptop running the game.' });
+  if (req.method === 'GET') return json(res, 200, upload.view());
+  if (req.method !== 'POST') return json(res, 405, {});
+  let body: { token?: string; remove?: boolean; sync?: boolean };
+  try {
+    body = JSON.parse(await readBody(req, 4000));
+  } catch {
+    return json(res, 400, { error: 'Bad request.' });
+  }
+  if (body.remove) return json(res, 200, await upload.removeToken());
+  if (typeof body.token === 'string') return json(res, 200, await upload.setToken(body.token));
+  await upload.sync();
+  return json(res, 200, upload.view());
+}
+
+async function handleTimes(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  const board = await loadTimes();
+  if (req.method === 'GET') return json(res, 200, board);
+  if (req.method !== 'POST') return json(res, 405, {});
+  const before = boardFile(board);
+  try {
+    times = mergeBestTimes(board, JSON.parse(await readBody(req)));
+  } catch {
+    return json(res, 400, { error: 'Bad times.' });
+  }
+  if (boardFile(times) !== before) {
+    await saveTimes();
+    upload.changed();
+  }
+  return json(res, 200, times);
+}
+
 async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
   const url = new URL(req.url ?? '/', 'http://x');
+  if (url.pathname === '/api/times') return handleTimes(req, res);
+  if (url.pathname === '/api/times/github') return handleUpload(req, res);
   if (url.pathname === '/api/update' || url.pathname === '/api/update/status')
     return handleUpdate(req, res, url.pathname);
   if (url.pathname === '/api/info') {

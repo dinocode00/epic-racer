@@ -123,7 +123,8 @@ export async function checkForUpdates() {
   if (!fetched.ok) return { git: true, error: "Couldn't reach GitHub (are you online?)." };
   const up = await git(['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}']);
   if (!up.ok) return { git: true, error: "This copy isn't following a branch on GitHub." };
-  const log = await git(['log', '--format=%s', 'HEAD..@{u}']);
+  // Uploaded best times (records/) aren't game changes: they come along with the next real one.
+  const log = await git(['log', '--format=%s', 'HEAD..@{u}', '--', '.', ':(exclude)records']);
   const ahead = await git(['rev-list', '--count', '@{u}..HEAD']);
   const commits = log.ok && log.out ? log.out.split('\n') : [];
   return {
@@ -156,6 +157,9 @@ export async function applyUpdate(step = () => {}) {
   const after = (await git(['rev-parse', 'HEAD'])).out;
   if (after === before) return { ok: true, restart: false, changed: false };
   const changed = (await git(['diff', '--name-only', before, after])).out.split('\n');
+  // Only uploaded best times came down: nothing to install or build.
+  if (changed.every((f) => !f || f.startsWith('records/')))
+    return { ok: true, restart: false, changed: false };
   const state = readState();
   if (lockHash() !== lockBefore || state.lockHash !== lockHash()) {
     step('Installing new pieces (about a minute)…');
