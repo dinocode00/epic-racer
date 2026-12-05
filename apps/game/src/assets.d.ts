@@ -11,3 +11,8 @@ declare module '*.jpg?inline' {
   const dataUri: string;
   export default dataUri;
 }
+/** A file Vite copies next to the script; the import is its URL (Vite's `?url`). */
+declare module '*.glb?url' {
+  const url: string;
+  export default url;
+}

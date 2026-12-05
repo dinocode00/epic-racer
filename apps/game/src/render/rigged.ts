@@ -3,20 +3,20 @@ import { type GLTF, GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { ragMaterial } from './horse.ts';
 import { DETAIL, MAT, type VehicleModel } from './modelKit.ts';
-import batmobileGlb from './models/batmobile.glb?inline';
-import catGlb from './models/cat.glb?inline';
-import chevyGlb from './models/chevy.glb?inline';
-import corollaGlb from './models/corolla.glb?inline';
-import deloreanGlb from './models/delorean.glb?inline';
-import landcruiserGlb from './models/landcruiser.glb?inline';
-import mach5Glb from './models/mach5.glb?inline';
-import mysteryGlb from './models/mystery.glb?inline';
-import nazgulGlb from './models/nazgul.glb?inline';
-import nitemareGlb from './models/nitemare.glb?inline';
-import podracerGlb from './models/podracer.glb?inline';
-import roseGlb from './models/rose.glb?inline';
-import pumpkinsGlb from './models/pumpkins.glb?inline';
-import tractorsGlb from './models/tractors.glb?inline';
+import batmobileGlb from './models/batmobile.glb?url';
+import catGlb from './models/cat.glb?url';
+import chevyGlb from './models/chevy.glb?url';
+import corollaGlb from './models/corolla.glb?url';
+import deloreanGlb from './models/delorean.glb?url';
+import landcruiserGlb from './models/landcruiser.glb?url';
+import mach5Glb from './models/mach5.glb?url';
+import mysteryGlb from './models/mystery.glb?url';
+import nazgulGlb from './models/nazgul.glb?url';
+import nitemareGlb from './models/nitemare.glb?url';
+import podracerGlb from './models/podracer.glb?url';
+import roseGlb from './models/rose.glb?url';
+import pumpkinsGlb from './models/pumpkins.glb?url';
+import tractorsGlb from './models/tractors.glb?url';
 import { wraithCloak } from './nazgul.ts';
 
 /**
@@ -24,22 +24,26 @@ import { wraithCloak } from './nazgul.ts';
  * ones built from code. The .glb carries the skinned meshes, the skeleton and the clips;
  * materials are matched by name to the game's own, so both kinds share one look.
  *
- * Models ride inside the script as data, so there is nothing extra to host or fetch.
+ * The .glb files sit next to the script and are fetched at start-up. (They used to ride inside
+ * the script as text, which took about three times the memory: too much for a Fire TV.)
  */
 
 const loaded = new Map<string, GLTF>();
 
-function bytes(dataUri: string): ArrayBuffer {
-  const bin = atob(dataUri.slice(dataUri.indexOf(',') + 1));
-  const out = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-  return out.buffer;
+/** A model file's bytes, or why it couldn't be had (never rejects, so none goes unhandled). */
+async function download(url: string): Promise<ArrayBuffer | Error> {
+  try {
+    const r = await fetch(url);
+    return r.ok ? await r.arrayBuffer() : new Error(`HTTP ${r.status}`);
+  } catch (e) {
+    return e instanceof Error ? e : new Error(String(e));
+  }
 }
 
-/** Parse the bundled models once, before any vehicle is built. Never throws. */
+/** Parse the models once, before any vehicle is built. Never throws. */
 export async function preloadRigged(): Promise<void> {
   if (loaded.size) return;
-  for (const [id, glb] of [
+  const files = [
     ['nazgul', nazgulGlb],
     ['cat', catGlb],
     ['pumpkins', pumpkinsGlb],
@@ -54,9 +58,14 @@ export async function preloadRigged(): Promise<void> {
     ['chevy', chevyGlb],
     ['nitemare', nitemareGlb],
     ['rose', roseGlb],
-  ] as const) {
+  ] as const;
+  // Download them all at once, then parse one at a time (in order, as before).
+  const downloads = files.map(([, url]) => download(url));
+  for (const [i, [id]] of files.entries()) {
     try {
-      loaded.set(id, await new GLTFLoader().parseAsync(bytes(glb), ''));
+      const data = await downloads[i]!;
+      if (data instanceof Error) throw data;
+      loaded.set(id, await new GLTFLoader().parseAsync(data, ''));
     } catch (e) {
       console.warn(`Blender model "${id}" failed to load; using the code-built one.`, e);
     }

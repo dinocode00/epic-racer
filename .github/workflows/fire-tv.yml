@@ -1,6 +1,7 @@
 # Builds the Fire TV app (firetv/) and the game, and on the default branch publishes both with
 # GitHub Pages: the game at https://<owner>.github.io/<repo>/ (what the app's "Play" opens) and
-# the app itself at .../tv.apk (what you type into Downloader on the Fire TV).
+# the app itself at .../tv.apk (what you type into Downloader on the Fire TV, the first time;
+# after that the app updates itself from it, see firetv/.../Updater.java).
 # One-time setup: repo Settings → Pages → Build and deployment → Source: "GitHub Actions".
 name: Fire TV app & online game
 on:
@@ -43,8 +44,11 @@ jobs:
           gradle -p firetv assembleRelease --no-daemon
           -PhostedUrl="https://${OWNER,,}.github.io/${REPO}/"
           -PbuildNumber="${{ github.run_number }}"
+      # tv-version.json tells installed apps a newer one is here (firetv/.../Updater.java).
       - name: Put the app next to the game
-        run: cp firetv/build/outputs/apk/release/epic-racer-tv-release.apk apps/game/dist/tv.apk
+        run: |
+          cp firetv/build/outputs/apk/release/epic-racer-tv-release.apk apps/game/dist/tv.apk
+          echo '{"versionCode": ${{ github.run_number }}}' > apps/game/dist/tv-version.json
       - uses: actions/upload-artifact@v4
         with:
           name: epic-racer-tv

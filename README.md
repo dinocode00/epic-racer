@@ -67,6 +67,11 @@ The Fire TV app (`firetv/`) opens on a menu with two ways to play:
 
 On the remote, **Back** returns to the menu (Back again closes the app) and **≡** pauses.
 
+The menu's **Graphics** choice is **Light** to start with: smaller textures and shadows, and no
+glow or roadside grass, because a Fire TV has far less memory than a computer. **Full** looks
+sharper but may be too much for the TV. If the game ever closes, the app says why on the menu
+next time (out of memory, stopped responding, ...).
+
 **One-time GitHub setup** (the repo owner): in the repo's **Settings → Pages → Build and
 deployment**, set **Source** to **GitHub Actions**. Every push to the default branch then
 publishes the game at `https://dinocode00.github.io/epic-racer/` and the app at
@@ -83,8 +88,12 @@ publishes the game at `https://dinocode00.github.io/epic-racer/` and the app at
 4. Pair controllers in **Settings → Controllers & Bluetooth Devices → Game Controllers**.
 
 Epic Racer then appears under **Your Apps & Channels** (move it to the home row if you like).
-The game itself updates without reinstalling; the app around it rarely changes, and when it
-does, repeat step 3 to install the new one over the old one.
+
+**Updates:** the game itself is always the newest (it loads from GitHub each time). When the
+app around it changes, its menu shows **⬆ Update the app**: press it, then **Install** on the
+screen Android shows. The first time, Android asks to allow Epic Racer to install apps (turn it
+on, press Back, and it carries on). No Downloader and no uninstalling; your settings stay. (An
+app from before version 1.1 has no update button: install 1.1 over it once with step 3.)
 
 ## Controls
 

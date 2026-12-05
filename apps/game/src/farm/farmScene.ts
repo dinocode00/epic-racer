@@ -1,3 +1,4 @@
+import { LITE } from '../render/lite.ts';
 import * as THREE from 'three';
 import { setWind, windUniforms } from '../render/wind.ts';
 import { patchScene } from '../render/look.ts';
@@ -67,7 +68,7 @@ export class FarmScene {
     s.add(this.hemi);
     this.sun = new THREE.DirectionalLight(0xfff1d6, 2.9);
     this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(4096, 4096);
+    this.sun.shadow.mapSize.set(LITE ? 2048 : 4096, LITE ? 2048 : 4096);
     this.sun.shadow.bias = -0.0003;
     this.sun.shadow.normalBias = 0.6;
     s.add(this.sun, this.sun.target);

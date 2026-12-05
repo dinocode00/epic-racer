@@ -1,3 +1,4 @@
+import { LITE } from '../render/lite.ts';
 import * as THREE from 'three';
 import { FARM, type RectDef, type XY, groundHeight, smoothLine, smoothRing } from './layout.ts';
 
@@ -13,7 +14,8 @@ const X0 = -80,
   X1 = 190,
   Y0 = -90,
   Y1 = 262;
-const PPM = 8; // canvas pixels per real metre
+// Canvas pixels per real metre (half on light graphics: the full texture is ~24 MB).
+const PPM = LITE ? 4 : 8;
 // Mesh area: wider than the painted area so the land runs on to the horizon.
 const MX0 = -320,
   MX1 = 420,

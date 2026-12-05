@@ -1,3 +1,4 @@
+import { LOW_QUALITY } from './lite.ts';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
@@ -151,7 +152,7 @@ export class View {
     scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat));
     this.post = { scene, camera: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), mat };
 
-    if (new URLSearchParams(location.search).get('quality') !== 'low') {
+    if (!LOW_QUALITY) {
       // Multisampled HDR buffer -> bloom on the brightest things -> tone map -> grade.
       const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
       this.composer = new EffectComposer(this.renderer, target);

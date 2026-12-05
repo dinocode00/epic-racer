@@ -1,3 +1,4 @@
+import { LITE, LOW_QUALITY } from './lite.ts';
 import * as THREE from 'three';
 import { windUniforms } from './foliage.ts';
 import type { Track } from '@epic/sim';
@@ -69,7 +70,7 @@ export class World {
     s.add(this.hemi);
     this.sun = new THREE.DirectionalLight(theme.sunColor, theme.sunIntensity);
     this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(2048, 2048);
+    this.sun.shadow.mapSize.set(LITE ? 1024 : 2048, LITE ? 1024 : 2048);
     const c = this.sun.shadow.camera;
     c.left = -45;
     c.right = 45;
@@ -107,8 +108,8 @@ export class World {
         kindAt: theme.foliageAt?.(track, this.terrain),
       }),
     );
-    // Roadside grass (skipped on ?quality=low for slower machines).
-    if (new URLSearchParams(location.search).get('quality') !== 'low') {
+    // Roadside grass (skipped on ?quality=low and light graphics, for slower machines).
+    if (!LOW_QUALITY) {
       const grass = buildGrass(this.terrain, track, theme.terrainPaint?.(track));
       this.grass = grass;
       s.add(grass);
@@ -286,7 +287,7 @@ export class World {
 
   /** A sharper shadow map when several players share it (if the GPU allows). */
   setShadowSharing(players: number, maxTexture: number): void {
-    const size = players > 1 && maxTexture >= 4096 ? 4096 : 2048;
+    const size = LITE ? 1024 : players > 1 && maxTexture >= 4096 ? 4096 : 2048;
     const sh = this.sun.shadow;
     if (sh.mapSize.x === size) return;
     sh.mapSize.set(size, size);

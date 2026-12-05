@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- So the app can update itself (Updater): Android still asks to confirm each install. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- A TV app: no touchscreen needed, and it shows up on Fire TV / Android TV home screens. -->
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
@@ -28,5 +30,12 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Hands a downloaded update to the installer (ApkProvider, Updater). -->
+        <provider
+            android:name=".ApkProvider"
+            android:authorities="com.epicracer.tv.update"
+            android:exported="false"
+            android:grantUriPermissions="true" />
     </application>
 </manifest>

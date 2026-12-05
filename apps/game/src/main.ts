@@ -38,6 +38,7 @@ import { TimesUploadRow } from './game/timesUpload.ts';
 import { TRACKS, trackById } from './game/tracks.ts';
 import { itemSkin } from './game/itemSkins.ts';
 import { AutoQuality, FpsMeter, LEVELS } from './game/quality.ts';
+import { LITE, LOW_QUALITY } from './render/lite.ts';
 import { type KartState, SPECIAL_OF } from '@epic/sim';
 
 /**
@@ -54,9 +55,10 @@ const params = new URLSearchParams(location.search);
 const view = new View(document.getElementById('stage')!);
 view.setLook((params.get('look') as LookName) ?? 'modern');
 // Automatic quality: steps resolution, glow and grass down when frames run slow.
+// Light graphics (a Fire TV, see render/lite.ts) start and stay at the bottom of the ladder.
 const quality = new AutoQuality(
-  !params.has('quality'),
-  params.get('quality') === 'low' ? LEVELS.length - 1 : 0,
+  !params.has('quality') && !LITE,
+  LOW_QUALITY ? LEVELS.length - 1 : 0,
 );
 const fpsMeter = params.has('fps') && params.get('fps') !== '0' ? new FpsMeter() : null;
 function applyQuality(): void {
@@ -922,7 +924,13 @@ function loop(now: number): void {
     }
   }
   requestAnimationFrame(loop);
+  if (!shown) {
+    shown = true;
+    // In the Fire TV app (firetv/): the first frame is up, so it takes its loading screen down.
+    (window as { EpicTV?: { ready?(): void } }).EpicTV?.ready?.();
+  }
 }
+let shown = false;
 requestAnimationFrame(loop);
 
 window.addEventListener('keydown', (e) => {

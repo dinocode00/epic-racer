@@ -42,7 +42,7 @@
     font: inherit; color: inherit; border: 0; outline: none;
   }
   .card {
-    width: 36vw; min-height: 34vh; padding: 3.4vh 3vh; border-radius: 2.4vh; text-align: left;
+    width: 36vw; min-height: 31vh; padding: 3.4vh 3vh; border-radius: 2.4vh; text-align: left;
     background: var(--card); box-shadow: 0 0 0 .5vh transparent;
     transition: transform .12s, background .12s, box-shadow .12s; cursor: pointer;
   }
@@ -74,6 +74,17 @@
     animation: spin .8s linear infinite;
   }
   @keyframes spin { to { transform: rotate(360deg); } }
+  .update {
+    display: none; margin: 0 auto 2.4vh; padding: 1.4vh 2.6vh; border-radius: 1.6vh;
+    background: rgba(255, 197, 61, .12); box-shadow: 0 0 0 .3vh rgba(255, 197, 61, .5);
+    color: var(--accent2); font-size: 2.7vh; font-weight: 700; cursor: pointer;
+    transition: transform .12s, box-shadow .12s;
+  }
+  .update.show { display: block; }
+  .update:focus { box-shadow: 0 0 0 .5vh var(--ring); transform: scale(1.04); }
+  .update small { display: block; color: var(--muted); font-weight: 400; font-size: 2.1vh; }
+  .opts { display: flex; justify-content: center; margin-top: 2.4vh; }
+  .opts .btn { font-size: 2.4vh; padding: 1.3vh 2.4vh; }
   .help { position: fixed; bottom: 3vh; left: 0; right: 0; text-align: center; color: #6b7391; font-size: 2.2vh; }
 </style>
 </head>
@@ -82,6 +93,7 @@
   <div class="note" id="note"></div>
 
   <div id="home">
+    <button class="update" id="update">⬆ Update the app<small>A newer version of the Epic Racer app is ready</small></button>
     <p class="sub" style="text-align:center">How do you want to play?</p>
     <div class="cards">
       <button class="card" id="online">
@@ -97,6 +109,7 @@
           join, and the computer keeps the game up to date.</div>
       </button>
     </div>
+    <div class="opts"><button class="btn" id="graphics"></button></div>
   </div>
 
   <div class="panel" id="panel">
@@ -126,7 +139,44 @@
   var panelOpen = false, searching = false;
 
   if (st.note) { $('note').textContent = st.note; $('note').classList.add('show'); }
-  if (st.version) $('help').textContent += ' · v' + st.version;
+  var chrome = /Chrome\/(\d+)/.exec(navigator.userAgent);
+  if (st.version) $('help').textContent += ' · app ' + st.version + (chrome ? ' · web ' + chrome[1] : '');
+
+  // Graphics: light (the default: smaller textures, no glow or roadside grass) or full.
+  var graphics = st.graphics === 'full' ? 'full' : 'light';
+  function showGraphics() {
+    $('graphics').innerHTML = graphics === 'full'
+      ? 'Graphics: Full <small>Sharpest. Needs more memory than most TVs have</small>'
+      : 'Graphics: Light <small>Made for TVs: smaller textures, no glow or grass</small>';
+  }
+  showGraphics();
+  $('graphics').onclick = function () {
+    graphics = graphics === 'full' ? 'light' : 'full';
+    tv.setGraphics(graphics);
+    showGraphics();
+  };
+
+  // Updating the app itself: offered when a newer one is published.
+  var updatingApp = false;
+  window.tvUpdate = function () { $('update').classList.add('show'); };
+  window.tvUpdateProgress = function (pct) {
+    $('update').innerHTML = 'Downloading the update…<small>' + (pct >= 0 ? pct + '%' : '') + '</small>';
+  };
+  window.tvUpdateNote = function (text) {
+    updatingApp = false;
+    $('update').innerHTML = '⬆ Update the app<small></small>';
+    $('update').lastChild.textContent = text;
+  };
+  window.tvUpdateFailed = function (text) {
+    window.tvUpdateNote(text + ' Press to try again.');
+  };
+  $('update').onclick = function () {
+    if (updatingApp) return;
+    updatingApp = true;
+    window.tvUpdateProgress(0);
+    tv.updateApp();
+  };
+  if (tv.checkForUpdate) tv.checkForUpdate();
 
   function focusables() {
     var root = panelOpen ? $('panel') : $('home');
