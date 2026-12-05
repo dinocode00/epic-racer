@@ -182,6 +182,18 @@ body {
     0 0 6vh rgba(0, 0, 0, 0.5);
   pointer-events: none;
 }
+/* Light graphics: covers a race while it gets ready (RaceSession, render/warmup.ts). */
+.warming {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  background: #0d1424;
+  color: var(--gold);
+  font-size: 5vh;
+  text-shadow: 0 0.4vh 0 var(--shadow);
+}
 .countdown.go {
   color: #5bff7a;
   text-shadow:

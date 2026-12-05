@@ -911,8 +911,9 @@ function loop(now: number): void {
   // ?fixed=1 steps exactly one 60 Hz frame per render (deterministic screenshots on slow machines).
   const dt = params.has('fixed') ? 1 / 60 : Math.min(0.1, real);
   last = now;
-  // Light graphics: a new scene (lobby, race, tour) appears a batch per frame (render/warmup.ts).
-  const scene = (tour?.world ?? session?.world ?? showroom?.world)?.scene;
+  // Light graphics: a new lobby or tour scene appears a batch per frame (render/warmup.ts). A
+  // race does its own, before the countdown (RaceSession).
+  const scene = session ? undefined : (tour?.world ?? showroom?.world)?.scene;
   if (LITE && scene && scene !== warmup?.scene && scene !== warmed) {
     warmup = new Warmup(scene);
     warmed = scene;

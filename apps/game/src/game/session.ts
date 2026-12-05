@@ -4,8 +4,10 @@ import { AI_NORMAL, type AiBrain, COUNTDOWN, Race, STEP, aiDrive, createBrain } 
 import { HazardViews } from '../render/hazardViews.ts';
 import { ItemViews } from '../render/itemViews.ts';
 import { KartView } from '../render/kartView.ts';
+import { LITE } from '../render/lite.ts';
 import type { View, Viewport } from '../render/view.ts';
 import type { Theme } from '../render/themes.ts';
+import { RaceWarmup } from '../render/warmup.ts';
 import { World } from '../render/world.ts';
 import { ChaseCam } from './camera.ts';
 import { Hud } from './hud.ts';
@@ -177,7 +179,39 @@ export class RaceSession {
       this.cams.length + (this.spectator ? 1 : 0),
       view.renderer.capabilities.maxTextureSize,
     );
-    this.prewarm();
+    if (LITE) this.startWarmup();
+    else this.prewarm();
+  }
+
+  /** Light graphics (a Fire TV): the prewarm spread over frames, behind a "getting ready" cover. */
+  private warming: RaceWarmup | null = null;
+  private warmingEl: HTMLDivElement | null = null;
+
+  private warmupExtras(): (() => void)[] {
+    return [...this.views.map((v) => v.warmup()), this.itemViews.warmup()];
+  }
+
+  private startWarmup(): void {
+    const cam = this.cams[0]?.camera ?? new THREE.PerspectiveCamera();
+    this.warming = new RaceWarmup(this.world.scene, cam, () => this.warmupExtras());
+    this.warmingEl = document.createElement('div');
+    this.warmingEl.className = 'warming';
+    this.warmingEl.textContent = 'Getting the race ready…';
+    this.hudRoot.appendChild(this.warmingEl);
+  }
+
+  /** One frame of the light-graphics warm-up; the race clock waits until it's done. */
+  private warmStep(): void {
+    const w = this.warming!;
+    if (w.step()) {
+      this.view.render(this.world.scene, [{ x: 0, y: 0, w: 1, h: 1, camera: w.camera }]);
+      this.warmingEl!.textContent = `Getting the race ready… ${Math.floor(w.progress * 100)}%`;
+      return;
+    }
+    this.warming = null;
+    this.warmingEl?.remove();
+    this.warmingEl = null;
+    this.frame(0);
   }
 
   /**
@@ -187,7 +221,7 @@ export class RaceSession {
    * appears (the "first time" hitches).
    */
   private prewarm(): void {
-    const restore = [...this.views.map((v) => v.warmup()), this.itemViews.warmup()];
+    const restore = this.warmupExtras();
     const changed: [THREE.Object3D, boolean, boolean][] = [];
     this.world.scene.traverse((o) => {
       // Lights stay as they are: one more light would compile a variant the race never uses.
@@ -236,6 +270,7 @@ export class RaceSession {
   paused = false;
 
   frame(dt: number): void {
+    if (this.warming) return this.warmStep();
     if (this.paused) dt = 0;
     else {
       this.pads = this.players.map((p) => p.source.poll());
