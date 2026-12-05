@@ -39,6 +39,7 @@ import { TRACKS, trackById } from './game/tracks.ts';
 import { itemSkin } from './game/itemSkins.ts';
 import { AutoQuality, FpsMeter, LEVELS } from './game/quality.ts';
 import { LITE, LOW_QUALITY } from './render/lite.ts';
+import { Warmup } from './render/warmup.ts';
 import { type KartState, SPECIAL_OF } from '@epic/sim';
 
 /**
@@ -838,7 +839,12 @@ function sendPhoneHud(dt: number): void {
 }
 
 // ---------------- boot ----------------
+/** In the Fire TV app (firetv/): what start-up is busy with, shown on its loading screen. */
+const tvStep = (text: string) =>
+  (window as { EpicTV?: { step?(text: string): void } }).EpicTV?.step?.(text);
+tvStep('Loading the cars');
 await preloadRigged();
+tvStep(`Building ${trackById(trackId).def.name}`);
 if (params.get('scene') === 'showroom') {
   const ids = (params.get('vehicles') ?? 'pod,bat,nazgul').split(',');
   showroom = new Showroom(
@@ -897,6 +903,7 @@ if (params.get('scene') === 'showroom') {
   if (params.has('tour')) startTour();
 }
 net.start();
+tvStep('Drawing the first frame'); // the first frame also builds the shaders for the GPU
 
 let last = performance.now();
 function loop(now: number): void {
@@ -904,6 +911,16 @@ function loop(now: number): void {
   // ?fixed=1 steps exactly one 60 Hz frame per render (deterministic screenshots on slow machines).
   const dt = params.has('fixed') ? 1 / 60 : Math.min(0.1, real);
   last = now;
+  // Light graphics: a new scene (lobby, race, tour) appears a batch per frame (render/warmup.ts).
+  const scene = (tour?.world ?? session?.world ?? showroom?.world)?.scene;
+  if (LITE && scene && scene !== warmup?.scene && scene !== warmed) {
+    warmup = new Warmup(scene);
+    warmed = scene;
+  }
+  if (warmup) {
+    warmup.step(real);
+    if (warmup.done || warmup.scene !== scene) warmup = null;
+  }
   if (quality.frame(real)) applyQuality();
   fpsMeter?.frame(real, quality, () => view.bufferSize);
   pollLocal();
@@ -924,13 +941,15 @@ function loop(now: number): void {
     }
   }
   requestAnimationFrame(loop);
-  if (!shown) {
+  if (!shown && !warmup) {
     shown = true;
     // In the Fire TV app (firetv/): the first frame is up, so it takes its loading screen down.
     (window as { EpicTV?: { ready?(): void } }).EpicTV?.ready?.();
   }
 }
 let shown = false;
+let warmup: Warmup | null = null;
+let warmed: Warmup['scene'] | null = null;
 requestAnimationFrame(loop);
 
 window.addEventListener('keydown', (e) => {

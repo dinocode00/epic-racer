@@ -1,4 +1,4 @@
-import { LOW_QUALITY } from './lite.ts';
+import { LITE, LOW_QUALITY } from './lite.ts';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
@@ -113,7 +113,9 @@ export class View {
       antialias: true,
       powerPreference: 'high-performance',
     });
-    this.renderer.shadowMap.enabled = true;
+    // No shadows on light graphics: each shadow-casting thing is drawn twice and needs
+    // shader programs of its own, too much for a Fire TV.
+    this.renderer.shadowMap.enabled = !LITE;
     // Shadows are redrawn when a view asks (once per frame), not before every view.
     this.renderer.shadowMap.autoUpdate = false;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;

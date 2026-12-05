@@ -67,10 +67,11 @@ The Fire TV app (`firetv/`) opens on a menu with two ways to play:
 
 On the remote, **Back** returns to the menu (Back again closes the app) and **≡** pauses.
 
-The menu's **Graphics** choice is **Light** to start with: smaller textures and shadows, and no
-glow or roadside grass, because a Fire TV has far less memory than a computer. **Full** looks
-sharper but may be too much for the TV. If the game ever closes, the app says why on the menu
-next time (out of memory, stopped responding, ...).
+The menu's **Graphics** choice is **Light** to start with: smaller textures, no shadows, glow or
+roadside grass, and a new track's scenery appears over its first moments instead of all in one
+frame, because a Fire TV has far less memory and graphics power than a computer (computers
+keep full graphics). **Full** looks sharper but may be too much for the TV. The loading screen
+shows what the game is doing; if it ever closes, the app says why on the menu next time.
 
 **One-time GitHub setup** (the repo owner): in the repo's **Settings → Pages → Build and
 deployment**, set **Source** to **GitHub Actions**. Every push to the default branch then

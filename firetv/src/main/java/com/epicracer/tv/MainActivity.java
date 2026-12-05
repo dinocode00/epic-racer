@@ -78,6 +78,14 @@ public class MainActivity extends Activity {
     /** "Update the app" was pressed but Android first needed permission: carry on when back. */
     private boolean updateAfterPermission = false;
     private volatile boolean updating = false;
+    /** What the game says it's busy with (EpicTV.step), and since when, for the loading screen. */
+    private volatile String step = "";
+    private long stepSince = 0;
+    private long loadingSince = 0;
+    private final Runnable tick = this::tickLoading;
+    /** Last time the app's screen thread answered (the watchdog thread watches it). */
+    private volatile long uiAlive = 0;
+    private volatile boolean watching = true;
 
     private final InputManager.InputDeviceListener devices = new InputManager.InputDeviceListener() {
         @Override public void onInputDeviceAdded(int id) { pads.scanDevices(); }
@@ -104,11 +112,13 @@ public class MainActivity extends Activity {
         ((InputManager) getSystemService(Context.INPUT_SERVICE)).registerInputDeviceListener(devices, ui);
         pads.scanDevices();
         showMenu(whyClosedLastTime());
+        startWatchdog();
     }
 
     @Override
     protected void onDestroy() {
         ((InputManager) getSystemService(Context.INPUT_SERVICE)).unregisterInputDeviceListener(devices);
+        watching = false;
         ui.removeCallbacksAndMessages(null);
         if (web != null) web.destroy();
         super.onDestroy();
@@ -210,11 +220,59 @@ public class MainActivity extends Activity {
     }
 
     private void showLoading(String what) {
-        loadingText.setText("Loading " + what + "…");
+        step = "Loading " + what;
+        stepSince = loadingSince = System.currentTimeMillis();
         loadingBar.setIndeterminate(false);
         loadingBar.setProgress(0);
         loading.setVisibility(View.VISIBLE);
         loading.bringToFront();
+        ui.removeCallbacks(tick);
+        tickLoading();
+    }
+
+    /**
+     * Once a second: the step and how long it's taken. If the seconds stop moving, the whole app
+     * is frozen (the TV's graphics are busy); if they keep moving, it's only slow.
+     */
+    private void tickLoading() {
+        if (!isLoading()) return;
+        long now = System.currentTimeMillis();
+        loadingText.setText(step + "…   " + (now - stepSince) / 1000 + " s"
+                + (now - loadingSince > 60_000 ? "\n(" + (now - loadingSince) / 1000 + " s in all)" : ""));
+        ui.postDelayed(tick, 1000);
+    }
+
+    /** The game's own start-up steps (EpicTV.step). Saved at once, in case the app is closed. */
+    private void gameStep(String text) {
+        step = text;
+        stepSince = System.currentTimeMillis();
+        prefs.edit().putString("step", text).commit();
+    }
+
+    /**
+     * Notes when the app's screen thread stops answering (frozen by the TV's graphics), and for
+     * how long, so that if Android closes the app the next start can say so.
+     */
+    private void startWatchdog() {
+        uiAlive = System.currentTimeMillis();
+        Thread t = new Thread(() -> {
+            long savedAt = 0;
+            while (watching) {
+                ui.post(() -> uiAlive = System.currentTimeMillis());
+                try {
+                    Thread.sleep(500);
+                } catch (InterruptedException e) {
+                    return;
+                }
+                long frozen = System.currentTimeMillis() - uiAlive;
+                if (frozen > 2000 && System.currentTimeMillis() - savedAt > 1000) {
+                    savedAt = System.currentTimeMillis();
+                    prefs.edit().putLong("frozen", frozen / 1000).commit();
+                }
+            }
+        }, "watchdog");
+        t.setDaemon(true);
+        t.start();
     }
 
     private boolean isLoading() {
@@ -223,6 +281,7 @@ public class MainActivity extends Activity {
 
     private void hideLoading() {
         ui.removeCallbacks(loadingTimeout);
+        ui.removeCallbacks(tick);
         loading.setVisibility(View.GONE);
         web.requestFocus();
     }
@@ -260,6 +319,7 @@ public class MainActivity extends Activity {
         target = what;
         firstError = null;
         pageFinished = false;
+        prefs.edit().remove("step").remove("frozen").apply();
         stage("loading");
         showLoading(what);
         web.loadUrl(url);
@@ -302,7 +362,10 @@ public class MainActivity extends Activity {
             if (onMenu || pageFinished || !isLoading()) return;
             pageFinished = true;
             loadingBar.setIndeterminate(true);
-            loadingText.setText("Getting the 3D ready…");
+            if (step.startsWith("Loading ")) {
+                step = "Getting the 3D ready";
+                stepSince = System.currentTimeMillis();
+            }
             ui.removeCallbacks(loadingTimeout);
             ui.postDelayed(loadingTimeout, 90_000);
         }
@@ -388,13 +451,20 @@ public class MainActivity extends Activity {
         String when = "loading".equals(stage) ? " while the game was loading"
                 : "playing".equals(stage) ? " during the game" : "";
         String crash = prefs.getString("crash", null);
-        prefs.edit().remove("crash").putString("stage", "menu").apply();
+        String lastStep = prefs.getString("step", null);
+        long frozen = prefs.getLong("frozen", 0);
+        if ("loading".equals(stage) && lastStep != null) {
+            when += " (at: " + lastStep + (frozen > 0 ? "; the app had been frozen for " + frozen + " s" : "") + ")";
+        } else if (frozen > 0 && !"menu".equals(stage)) {
+            when += " (the app had been frozen for " + frozen + " s)";
+        }
+        prefs.edit().remove("crash").remove("step").remove("frozen").putString("stage", "menu").apply();
         if (crash != null) return "Last time the app crashed" + when + ": " + crash.split("\n")[0];
         if (Build.VERSION.SDK_INT >= 30) {
             String reason = exitReason();
             if (reason != null) return "Last time Android closed the app" + when + ": " + reason;
         }
-        if ("loading".equals(stage)) return "Last time the app closed while the game was loading.";
+        if ("loading".equals(stage)) return "Last time the app closed" + when + ".";
         return "";
     }
 
@@ -524,12 +594,21 @@ public class MainActivity extends Activity {
             return pads.json();
         }
 
+        /** What the game's start-up is busy with ("Building The Drefahl Farm", ...). */
+        @JavascriptInterface
+        public void step(String text) {
+            if (onMenu || text == null) return;
+            String t = text.length() > 60 ? text.substring(0, 60) : text;
+            gameStep(t);
+        }
+
         /** The game's first frame is on screen. */
         @JavascriptInterface
         public void ready() {
             ui.post(() -> {
                 if (onMenu) return;
                 stage("playing");
+                prefs.edit().remove("step").apply();
                 hideLoading();
             });
         }

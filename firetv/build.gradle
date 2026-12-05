@@ -15,7 +15,8 @@ android {
         applicationId 'com.epicracer.tv'
         minSdk 22
         targetSdk 35
-        // Each CI build counts up, so Android always takes a new download as an update.
+        // Set by CI: 100 + the number of changes to firetv/, so each new app counts up and
+        // installs over the last (see .github/workflows/fire-tv.yml).
         versionCode((project.findProperty('buildNumber') ?: '1') as int)
         versionName "1.1.${project.findProperty('buildNumber') ?: '0'}"
         buildConfigField 'String', 'HOSTED_URL', "\"${hostedUrl}\""

@@ -6,6 +6,9 @@
 name: Fire TV app & online game
 on:
   push:
+    # Best times the laptop uploads change nothing here: no rebuild, no "new app" on the TV.
+    paths-ignore:
+      - 'records/**'
   workflow_dispatch:
 
 permissions:
@@ -20,6 +23,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the whole history, to count the app's own changes below
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -36,6 +41,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.14.3'
+      # The app's version counts only changes to the app itself (firetv/), so the TV offers an
+      # update only when there is one. (100 + ..., to stay above the early run-numbered builds.)
+      - name: Number the app's version
+        run: echo "APP_VERSION=$((100 + $(git rev-list --count HEAD -- firetv)))" >> "$GITHUB_ENV"
       - name: Build the Fire TV app
         env:
           OWNER: ${{ github.repository_owner }}
@@ -43,12 +52,12 @@ jobs:
         run: >
           gradle -p firetv assembleRelease --no-daemon
           -PhostedUrl="https://${OWNER,,}.github.io/${REPO}/"
-          -PbuildNumber="${{ github.run_number }}"
+          -PbuildNumber="$APP_VERSION"
       # tv-version.json tells installed apps a newer one is here (firetv/.../Updater.java).
       - name: Put the app next to the game
         run: |
           cp firetv/build/outputs/apk/release/epic-racer-tv-release.apk apps/game/dist/tv.apk
-          echo '{"versionCode": ${{ github.run_number }}}' > apps/game/dist/tv-version.json
+          echo "{\"versionCode\": $APP_VERSION}" > apps/game/dist/tv-version.json
       - uses: actions/upload-artifact@v4
         with:
           name: epic-racer-tv
