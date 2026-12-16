@@ -3,9 +3,12 @@
 // players join on each, race one race, and both screens must end up with exactly the same
 // race (same fingerprint at the same step) and the same results.
 // Usage: pnpm build && pnpm --filter @epic/server start &   then   node tools/e2e/two-laptops.mjs
+// ONE_EACH=1: just one player on each laptop (the smallest linked race).
+// Otherwise three players, and one of them is moved to the other laptop's screen and reordered.
 import { chromium } from 'playwright';
 
 const BASE = process.env.BASE ?? 'http://localhost:4000';
+const ONE_EACH = !!process.env.ONE_EACH;
 // Each screen gets a browser of its own, like two laptops (and two GPU processes).
 const launch = () =>
   chromium.launch({
@@ -100,9 +103,10 @@ const has = (key, ready) =>
 // One keyboard player on the main laptop, two sharing the second laptop's keyboard.
 await until(a, 'Enter', has('keyboard'), 'main laptop player joins');
 await until(b, 'Enter', has('keyboard'), 'second laptop player 1 joins');
-await until(b, 'Space', has('keyboard2'), 'second laptop player 2 joins');
+if (!ONE_EACH) await until(b, 'Space', has('keyboard2'), 'second laptop player 2 joins');
+const N = ONE_EACH ? 2 : 3;
 await a
-  .waitForFunction(() => document.querySelectorAll('.slots.eight .slot.on').length === 3, null, {
+  .waitForFunction((n) => document.querySelectorAll('.slots.eight .slot.on').length === n, N, {
     timeout: 30000,
   })
   .catch(async (e) => {
@@ -124,14 +128,58 @@ await a
 const names = await a.$$eval('.slots.eight .slot.on .who span:first-child', (els) =>
   els.map((e) => e.textContent),
 );
-ok(`main laptop's lobby shows all three players: ${names.join(', ')}`);
-if (names.join() !== 'P1,P5,P6') fail(`expected P1,P5,P6, got ${names}`);
+ok(`main laptop's lobby shows all ${N} players: ${names.join(', ')}`);
+if (names.join() !== (ONE_EACH ? 'P1,P5' : 'P1,P5,P6'))
+  fail(`expected P1,P5${ONE_EACH ? '' : ',P6'}, got ${names}`);
+
+/** Each laptop's lobby, as [laptop label, player names] rows. */
+const lobbyRows = (p) =>
+  p.evaluate(() => {
+    const rows = [];
+    for (const el of document.querySelectorAll('.slots.eight > *')) {
+      if (el.classList.contains('laptop-label')) rows.push([el.textContent.slice(0, 8), []]);
+      else if (el.classList.contains('on'))
+        rows.at(-1)[1].push(el.querySelector('.who span').textContent);
+    }
+    return JSON.stringify(rows);
+  });
+/** Click a card's move button (the lobby repaints often, so click it in the page). */
+async function move(p, id, op, want, what) {
+  for (let i = 0; i < 6; i++) {
+    await p.evaluate(
+      ([id, op]) => document.querySelector(`[data-mv="${op}"][data-id="${id}"]`)?.click(),
+      [id, op],
+    );
+    await p.waitForTimeout(800);
+    const [ra, rb] = [await lobbyRows(a), await lobbyRows(b)];
+    if (ra === want && rb === want) return ok(`${what}: ${want}`);
+  }
+  fail(`${what}: lobbies show ${await lobbyRows(a)} / ${await lobbyRows(b)}, wanted ${want}`);
+}
+if (!ONE_EACH) {
+  // P6 plays on laptop 2's keyboard but is shown on laptop 1 (asked from laptop 2), then
+  // put first on laptop 1 (from laptop 1).
+  await move(
+    b,
+    '1/keyboard2',
+    'swap',
+    '[["LAPTOP 1",["P1","P6"]],["LAPTOP 2",["P5"]]]',
+    'moved P6 to laptop 1',
+  );
+  await move(
+    a,
+    '1/keyboard2',
+    'up',
+    '[["LAPTOP 1",["P6","P1"]],["LAPTOP 2",["P5"]]]',
+    'moved P6 first',
+  );
+}
 
 // Pick a ride, then everyone ready.
 await tap(b, 'ArrowRight');
 await until(a, 'Enter', has('keyboard', true), 'main laptop player readies');
 await until(b, 'Enter', has('keyboard', true), 'second laptop player 1 readies');
-await until(b, 'Space', has('keyboard2', true), 'second laptop player 2 readies');
+if (!ONE_EACH) await until(b, 'Space', has('keyboard2', true), 'second laptop player 2 readies');
 const started = (p) =>
   p.waitForFunction(() => window.__epic?.session && !window.__epic.session.waiting, null, {
     timeout: 180000,
@@ -144,20 +192,25 @@ const info = (p) =>
     const s = window.__epic.session;
     return {
       karts: s.race.karts.length,
-      humans: window.__epic.link.spec.humans.map((h) => `${h.name}@${h.screen}`),
+      humans: window.__epic.link.spec.humans.map((h) => `${h.name}@${h.screen}>${h.view}`),
+      shown: s.viewers.map((i) => s.players[i].name).join(),
       frame: s.net.frame,
       confirmed: s.net.confirmed,
     };
   });
 const ia = await info(a),
   ib = await info(b);
-if (ia.karts !== 5 || ib.karts !== 5) fail(`karts: ${ia.karts} / ${ib.karts}`);
-else ok(`5 racers on both (players ${ia.humans.join(' ')} + 2 AI)`);
+if (ia.karts !== N + 2 || ib.karts !== N + 2) fail(`karts: ${ia.karts} / ${ib.karts}`);
+else ok(`${N + 2} racers on both (players ${ia.humans.join(' ')} + 2 AI)`);
+const wantShown = ONE_EACH ? ['P1', 'P5'] : ['P6,P1', 'P5'];
+if (ia.shown !== wantShown[0] || ib.shown !== wantShown[1])
+  fail(`views: laptop 1 shows ${ia.shown}, laptop 2 shows ${ib.shown}`);
+else ok(`laptop 1 shows ${ia.shown}, laptop 2 shows ${ib.shown}`);
 
 // Drive: everyone on the gas, steering about at random, for 15 seconds.
 await a.keyboard.down('ArrowUp');
 await b.keyboard.down('ArrowUp');
-await b.keyboard.down('KeyW');
+if (!ONE_EACH) await b.keyboard.down('KeyW');
 const t0 = Date.now();
 let r = 1;
 while (Date.now() - t0 < 15000) {

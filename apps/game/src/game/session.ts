@@ -25,10 +25,16 @@ export interface PlayerSetup {
   /** Returns true while the player is away (phone dropped); the AI drives meanwhile. */
   away?: () => boolean;
   /**
-   * 8-Player Local: false for a player on the other laptop (raced here, but with no camera
-   * or input on this one).
+   * 8-Player Local: false for a player whose controls are on the other laptop (raced here,
+   * but their inputs arrive over the network).
    */
   local?: boolean;
+  /**
+   * 8-Player Local: whether this laptop shows the player's view (default: when their controls
+   * are here). A player can be moved to the other laptop's screen in the lobby and still play
+   * with a phone or keyboard tied to this one.
+   */
+  shown?: boolean;
 }
 
 /** Autopilot skill for an away player, and for a demo player. */
@@ -88,6 +94,8 @@ export class RaceSession {
   private humans: number[];
   /** The players with a camera on this laptop (all of them, except in 8-Player Local). */
   private viewers: number[];
+  /** The players whose controls are on this laptop (all of them, unless linked). */
+  private inputs: number[];
   private pads: PadState[] = [];
   private acc = 0;
   /** 8-Player Local: the race shared with the other laptop, and its link. */
@@ -132,7 +140,8 @@ export class RaceSession {
     ];
     this.race = new Race(track, entrants, laps, aiLevel);
     this.humans = players.map((_, i) => aiCount + i);
-    this.viewers = players.flatMap((p, i) => (p.local === false ? [] : [i]));
+    this.viewers = players.flatMap((p, i) => ((p.shown ?? p.local !== false) ? [i] : []));
+    this.inputs = players.flatMap((p, i) => (p.local === false ? [] : [i]));
     if (link) {
       this.link = link;
       this.net = new Netplay(
@@ -327,7 +336,7 @@ export class RaceSession {
       }
       const f = net.frame;
       const mine: [number, PadState][] = [];
-      for (const i of this.viewers) {
+      for (const i of this.inputs) {
         const pad = quantizePad(this.inputOf(i));
         net.setLocal(i, pad);
         mine.push([i, pad]);
@@ -396,7 +405,7 @@ export class RaceSession {
         this.views[ki]!,
         k.speed,
         k.boostTime > 0,
-        !!this.pads[pi]?.lookBack,
+        !!(this.players[pi]!.local === false ? this.net?.lastUsed(pi) : this.pads[pi])?.lookBack,
         dt,
       );
       this.huds[i]!.update(k, this.race.lapOf(k), this.race.laps, this.race.time);

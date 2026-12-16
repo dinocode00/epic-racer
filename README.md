@@ -67,8 +67,13 @@ Each laptop shows split screens for its own players, and every racer is on both 
    shows the address to open, and says so if the second laptop drops out. Both lobbies then
    show eight places: a row for each laptop.
 5. Each laptop has its own QR code: phones join the laptop whose code they scan. Xbox pads
-   and keyboards join the laptop they're plugged into. Ready up on both and the race starts on
-   both.
+   and keyboards join the laptop they're plugged into.
+6. To rearrange the players, click the buttons along the bottom of a player's card (from either
+   laptop): **‹** and **›** move them earlier or later (their place in the split screen and on
+   the starting grid), and **⇄ TO LAPTOP 2** (or **TO LAPTOP 1**) shows them on the other
+   laptop's screen instead. Their phone, pad or keys keep working from where they joined, and
+   the card says "controls on laptop N". Any mix works, down to one player on each laptop for
+   a quick test. Ready up on both and the race starts on both.
 
 There's no input delay on either laptop: each one runs the whole race itself, and only button
 presses travel between them. The other laptop's karts are predicted and put right the moment

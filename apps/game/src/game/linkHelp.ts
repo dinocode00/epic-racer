@@ -89,6 +89,10 @@ export function linkHelpHtml(info: ServerInfo | null, st: LinkStatus): string {
       secure page use Xbox controllers.</li>
       <li>Each laptop shows <b>its own QR code</b>: a phone joins the laptop whose code it
       scans. Xbox controllers and the keyboard join the laptop they're connected to.</li>
+      <li>To rearrange players, click the buttons on a player's card, on either laptop:
+      <b>‹ ›</b> move them earlier or later, and <b>⇄</b> shows them on the other laptop's
+      screen. Their controller keeps working from where it joined. One player on each laptop
+      is fine too.</li>
       <li>When everyone on both laptops is ready, the race starts on both together.</li>
     </ol>
   </section>
