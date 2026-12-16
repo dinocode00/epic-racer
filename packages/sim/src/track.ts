@@ -219,7 +219,9 @@ export class Track {
       bd = Infinity;
     for (let k = -window; k <= window; k++) {
       const f = this.frame(hint + k);
-      const d = (p.x - f.pos.x) ** 2 + (p.z - f.pos.z) ** 2;
+      const dx = p.x - f.pos.x,
+        dz = p.z - f.pos.z;
+      const d = dx * dx + dz * dz;
       if (d < bd) {
         bd = d;
         best = hint + k;

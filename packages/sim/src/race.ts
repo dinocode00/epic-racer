@@ -9,7 +9,7 @@ import {
   createBrain,
 } from './ai.ts';
 import { type HazardState, collideHazards, createHazards, updateHazards } from './hazards.ts';
-import { ItemSystem } from './items.ts';
+import { type ItemSnap, ItemSystem } from './items.ts';
 import {
   type KartParams,
   type KartState,
@@ -20,6 +20,7 @@ import {
 } from './kart.ts';
 import { Track } from './track.ts';
 import { addScaled, cross, dist2, dot, norm, reject, sub } from './vec.ts';
+import { assignData, cloneData, hashData } from './snapshot.ts';
 
 export const STEP = 1 / 60;
 export const COUNTDOWN = 3;
@@ -32,10 +33,29 @@ export interface Entrant {
 
 export type Phase = 'countdown' | 'racing' | 'finished';
 
+/** Everything about a race that changes as it runs, as plain data (Race.save / Race.load). */
+export interface RaceSnap {
+  phase: Phase;
+  time: number;
+  firstThrottle: number[];
+  padCooldown: number[];
+  /** Karts without their vehicle (which never changes). */
+  karts: Omit<KartState, 'vehicle'>[];
+  brains: (AiBrain | null)[];
+  autoBrains: (AiBrain | null)[];
+  assisted: boolean[];
+  hazards: Omit<HazardState, 'def'>[];
+  items: ItemSnap;
+}
+
 export class Race {
   readonly track: Track;
   readonly karts: KartState[];
   readonly brains: (AiBrain | null)[];
+  /** The autopilot driving a player's kart while their input says so (PadState.auto). */
+  readonly autoBrains: (AiBrain | null)[];
+  /** Player karts the autopilot has driven at some point this race (their times don't count). */
+  assisted: boolean[];
   readonly laps: number;
   phase: Phase = 'countdown';
   /** Seconds since the green light (negative during countdown). */
@@ -86,6 +106,8 @@ export class Race {
             AI_STYLES[(deal + dealt++) % AI_STYLES.length],
           ),
     );
+    this.autoBrains = entrants.map(() => null);
+    this.assisted = entrants.map(() => false);
     this.firstThrottle = entrants.map(() => NaN);
     this.padCooldown = entrants.map(() => 0);
     this.hazards = createHazards(def.hazards ?? []);
@@ -153,6 +175,41 @@ export class Race {
     };
   }
 
+  /** A copy of everything that changes as the race runs. */
+  save(): RaceSnap {
+    return {
+      phase: this.phase,
+      time: this.time,
+      firstThrottle: [...this.firstThrottle],
+      padCooldown: [...this.padCooldown],
+      karts: cloneData(this.karts),
+      brains: cloneData(this.brains),
+      autoBrains: cloneData(this.autoBrains),
+      assisted: [...this.assisted],
+      hazards: cloneData(this.hazards),
+      items: this.items.save(),
+    };
+  }
+
+  /** Put the race back exactly as it was when `s` was saved (live objects are kept). */
+  load(s: RaceSnap): void {
+    this.phase = s.phase;
+    this.time = s.time;
+    this.firstThrottle = [...s.firstThrottle];
+    this.padCooldown = [...s.padCooldown];
+    s.karts.forEach((k, i) => assignData(this.karts[i]!, k));
+    s.brains.forEach((b, i) => (this.brains[i] = cloneData(b)));
+    s.autoBrains.forEach((b, i) => (this.autoBrains[i] = cloneData(b)));
+    this.assisted = [...s.assisted];
+    s.hazards.forEach((h, i) => assignData(this.hazards[i]!, h));
+    this.items.load(s.items);
+  }
+
+  /** Fingerprint of the race's state: two laptops in step have the same one. */
+  hash(s: RaceSnap = this.save()): number {
+    return hashData(s);
+  }
+
   get leaderProgress(): number {
     return Math.max(...this.karts.map((k) => k.progress));
   }
@@ -175,17 +232,33 @@ export class Race {
     this.karts.forEach((k, i) => {
       if (this.brains[i] === null) humanBest = Math.max(humanBest ?? -Infinity, k.progress);
     });
+    const countdown = frozen ? { left: -this.time } : undefined;
+    const used: (PadState | undefined)[] = [];
     this.karts.forEach((k, i) => {
       const brain = this.brains[i];
-      let pad = brain
-        ? aiDrive(brain, k, this.track, lead, dt, this.hazards, {
-            karts: this.karts,
-            raceLength: this.track.length * this.laps,
-            runUp: this.rules.runUp,
-            humanBest,
-            countdown: frozen ? { left: -this.time } : undefined,
-          })
-        : (pads[i] ?? neutralPad());
+      let pad: PadState;
+      if (brain)
+        pad = aiDrive(brain, k, this.track, lead, dt, this.hazards, {
+          karts: this.karts,
+          raceLength: this.track.length * this.laps,
+          runUp: this.rules.runUp,
+          humanBest,
+          countdown,
+        });
+      else {
+        const p = pads[i];
+        if (p?.auto) {
+          // A player's autopilot (away, or a demo) drives like a steady racing-line AI. It's
+          // part of the race input, so every laptop in 8-Player Local hands over on one step.
+          const ab = (this.autoBrains[i] ??= createBrain(200 + i, p.auto));
+          this.assisted[i] = true;
+          pad = aiDrive(ab, k, this.track, lead, dt, [], { runUp: this.rules.runUp, countdown });
+        } else {
+          this.autoBrains[i] = null;
+          pad = p ?? neutralPad();
+        }
+        used[i] = pad;
+      }
       if (k.finished) pad = brain ? pad : { ...neutralPad(), throttle: 0.4 };
 
       if (frozen) {
@@ -210,7 +283,7 @@ export class Race {
       });
     }
 
-    this.items.step(this.time, dt, pads, !frozen);
+    this.items.step(this.time, dt, used, !frozen);
     if (!frozen) this.slipstream();
     this.collideKarts();
     this.applyBoostPads();

@@ -64,9 +64,11 @@ export class BestTimesBoard {
     return this.board[bestTimesKey(track, laps)] ?? [];
   }
 
-  /** Add the players' finishing times; returns the ones that made the board. */
-  record(track: string, laps: number, runs: Run[]): BestTime[] {
-    const at = Date.now();
+  /**
+   * Add the players' finishing times; returns the ones that made the board. `at`: when the race
+   * was run (two laptops racing one race give the same, so its times are kept once).
+   */
+  record(track: string, laps: number, runs: Run[], at = Date.now()): BestTime[] {
     const fresh = runs
       .filter((r) => Number.isFinite(r.time) && r.time > 0)
       .map((r, i) => ({ ...r, at: at + i }));
