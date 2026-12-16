@@ -3,6 +3,7 @@ import { type HazardState, sDelta } from './hazards.ts';
 import type { KartState } from './kart.ts';
 import type { Track } from './track.ts';
 import { clamp, cross, dot, sub } from './vec.ts';
+import { M } from './dmath.ts';
 
 /**
  * How one AI racer drives: its line, how hard it pushes and when, how it takes the bends,
@@ -402,7 +403,7 @@ export function aiDrive(
   const halfW = frame.width / 2 - 1.5;
   // The bend ahead: how sharp, and which way (+1 turning right).
   const far = track.frameAtS(k.s + look * 2.2).tan;
-  const bend = Math.acos(clamp(dot(far, k.fwd), -1, 1));
+  const bend = M.acos(clamp(dot(far, k.fwd), -1, 1));
   const turn = Math.sign(dot(cross(k.fwd, far), k.up)) || 1;
   const runUp = ctx.runUp?.(k.s) ?? false;
 
@@ -469,11 +470,11 @@ export function aiDrive(
   const target = track.pointAt(k.s + look, lane, 0);
   const to = sub(target, k.pos);
   const right = cross(k.fwd, k.up);
-  const angle = Math.atan2(dot(to, right), dot(to, k.fwd));
+  const angle = M.atan2(dot(to, right), dot(to, k.fwd));
   b.phase += dt * (1.7 + b.skill);
   const waver = runUp
     ? 0
-    : (st.wobble + (kids ? 0.07 : 0)) * (Math.sin(b.phase) + 0.5 * Math.sin(b.phase * 2.3));
+    : (st.wobble + (kids ? 0.07 : 0)) * (M.sin(b.phase) + 0.5 * M.sin(b.phase * 2.3));
   pad.steer = clamp((angle + waver) * st.steer, -1, 1);
   if (kid) {
     // Slow hands: the wheel only gets round so fast, so it swings wide in the bends and weaves.

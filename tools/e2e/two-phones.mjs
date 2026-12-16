@@ -5,6 +5,8 @@ import { chromium, devices } from 'playwright';
 
 const BASE = process.env.BASE ?? 'http://localhost:4000';
 const browser = await chromium.launch({
+  // (Set CHROME to a Chromium binary if Playwright's own isn't installed.)
+  executablePath: process.env.CHROME || undefined,
   args: [
     '--use-gl=angle',
     '--use-angle=swiftshader',
