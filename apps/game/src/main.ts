@@ -240,9 +240,11 @@ function sendRoster(): void {
 net.onScreens = (_you, screens) => {
   const before = link.screens;
   const wasLinked = linked();
+  const was = partner();
   link.screens = screens;
   for (const s of before) {
     if (screens.includes(s)) continue;
+    if (isMain() && s === was) link.notice = `Laptop ${s + 1} disconnected.`;
     // A laptop left: its players finish this race on autopilot, and leave the lobby.
     link.rosters.delete(s);
     link.race?.screenLeft(s);
@@ -262,8 +264,10 @@ net.onScreens = (_you, screens) => {
     maybeGo();
   }
   if (linked() !== wasLinked) link.sentRoster = '';
+  if (isMain() && linked()) link.notice = '';
   sendRoster();
   renderLobby();
+  if (!settingsEl.hidden) renderSettings();
 };
 net.onLinkFrame = (bytes) => link.race?.onFrame(bytes);
 net.onLink = (from, raw) => {
@@ -283,6 +287,7 @@ net.onLink = (from, raw) => {
       link.sentRoster = '';
       if (!msg.on && state === 'lobby') members.forEach((m) => (m.ready = false));
       sendRoster();
+      if (!settingsEl.hidden) renderSettings();
       return renderLobby();
     case 'lobby':
       if (from !== 0 || isMain()) return;
@@ -655,16 +660,22 @@ const actionRows = () =>
   ].filter((r) => r.ctl.enabled);
 const actionAt = (i: number) => actionRows()[i - SETTING_ROWS.length];
 const settingsCount = () => SETTING_ROWS.length + actionRows().length;
-/** The 8-Player Local row reads differently on the second laptop (main switches it). */
+/**
+ * The 8-Player Local row also says whether the other laptop is connected right now (and reads
+ * differently on the second laptop, where the main one switches it).
+ */
 function rowText(r: (typeof SETTING_ROWS)[number], h: number): [string, string] {
-  if (r.key === 'link' && !isMain())
-    return [
-      linked() ? 'On' : 'Off',
-      link.full
-        ? 'The main laptop is already racing with another laptop.'
-        : 'This is the second laptop: 8-Player Local is switched on at the main laptop. Press I or Y for how it works.',
-    ];
-  return [r.value(live(), h), r.note(live(), h)];
+  if (r.key !== 'link') return [r.value(live(), h), r.note(live(), h)];
+  const v = linkView();
+  const value = isMain() ? r.value(settings, h) : linked() ? 'On' : 'Off';
+  if (!v || (isMain() && !settings.link)) return [value, r.note(settings, h)];
+  return [value, v.lines.join(' ')];
+}
+/** The status light beside the 8-Player Local label. */
+function rowBadge(r: (typeof SETTING_ROWS)[number]): string {
+  if (r.key !== 'link') return '';
+  const v = linkView();
+  return v && (!isMain() || settings.link) ? linkPill(v) : '';
 }
 function renderSettings(): void {
   const h = humansNow();
@@ -680,7 +691,7 @@ function renderSettings(): void {
     ro ? '<div class="set-readonly">Set on the main laptop (8-Player Local)</div>' : ''
   }${SETTING_ROWS.map((r, i) => {
     const [value, note] = rowText(r, h);
-    return `<div class="set-row ${i === settingsSel ? 'sel' : ''} ${r.key === 'link' ? 'set-link' : ''}" data-i="${i}"><span class="set-label">${r.label}</span><span class="set-val"><b data-d="-1">◀</b><span>${value}</span><b data-d="1">▶</b></span><div class="set-note">${note}</div></div>`;
+    return `<div class="set-row ${i === settingsSel ? 'sel' : ''} ${r.key === 'link' ? 'set-link' : ''}" data-i="${i}"><span class="set-label">${r.label}${rowBadge(r)}</span><span class="set-val"><b data-d="-1">◀</b><span>${value}</span><b data-d="1">▶</b></span><div class="set-note">${note}</div></div>`;
   }).join(
     '',
   )}${updRow}<div class="set-buttons"><div class="set-done set-info" id="set-info">ⓘ HOW 8-PLAYER LOCAL WORKS <i>I / Y</i></div><div class="set-done" id="set-done">DONE</div></div><div class="pause-hint">${
@@ -713,6 +724,7 @@ function changeSetting(dir: number): void {
   row.step(settings, dir);
   saveSettings(settings);
   if (row.key === 'link') {
+    link.notice = '';
     link.rosters.clear();
     sendHello();
   }
@@ -1070,29 +1082,87 @@ function slotHtml(m: RosterMember | undefined, i: number, count: number, remote:
   }
 }
 
-/** The 8-Player Local box under the QR code: how to link up, or how the link is doing. */
-function linkPanel(): string {
+/**
+ * 8-Player Local at a glance: is the other laptop connected and ready to race? Shown in
+ * ⚙ Settings, in the lobby under the QR code and atop the guide. `ok`: linked, ready for up
+ * to 8 players; `wait`: switched on but the other laptop isn't there yet; `off`: not linked.
+ * Null when there's nothing to say (main laptop, switched off, nobody else around).
+ */
+interface LinkView {
+  kind: 'ok' | 'wait' | 'off';
+  /** A few words for the status light. */
+  pill: string;
+  lines: string[];
+}
+function linkView(): LinkView | null {
   const p = partner();
-  const help = '<i class="hint">ⓘ how it works: Settings → I</i>';
-  if (p !== undefined)
-    return `<div class="link-box on"><b>8-PLAYER LOCAL</b> · linked with laptop ${isMain() ? p + 1 : 1}<br>${linkQuality(link.rtt)}</div>`;
+  const notice = link.notice ? [`<b>${link.notice}</b>`] : [];
+  if (p !== undefined) {
+    const other = isMain() ? p + 1 : 1;
+    const here = members.length,
+      there = otherCount();
+    return {
+      kind: 'ok',
+      pill: isMain() ? `LAPTOP ${other} CONNECTED` : 'CONNECTED TO LAPTOP 1',
+      lines: [
+        `Ready for up to <b>8 players</b>: 4 on each laptop (now ${here} here, ${there} on laptop ${other}).`,
+        `Connection: ${linkQuality(link.rtt)}`,
+        ...(isMain() ? [] : ['Laptop 1 picks the track and settings and starts the race.']),
+      ],
+    };
+  }
   if (isMain()) {
     if (settings.link) {
       const u = net.info?.screenUrls?.[0];
       const url = u ? (u.secure ?? u.plain).replace(/\/$/, '') : 'this laptop’s address';
-      return `<div class="link-box"><b>8-PLAYER LOCAL</b> · waiting for the second laptop.<br>On it, open <b class="mono">${url}</b><br>${help}</div>`;
+      return {
+        kind: 'wait',
+        pill: 'WAITING FOR LAPTOP 2',
+        lines: [
+          ...notice,
+          `On the second laptop, open <b class="mono">${url}</b> in Chrome, Edge or Safari (same Wi-Fi, or a network cable).`,
+          'Press <b>I</b> (or Y on a pad) for step-by-step help.',
+        ],
+      };
     }
     if (link.screens.some((s) => s !== 0))
-      return `<div class="link-box"><b>Another laptop</b> has the game open. Turn on 8-Player Local in ⚙ Settings to race together.</div>`;
-    return '';
+      return {
+        kind: 'off',
+        pill: 'OFF',
+        lines: [
+          'Another laptop has the game open. Turn on <b>8-Player Local</b> in ⚙ Settings to race together.',
+        ],
+      };
+    return null;
   }
-  return `<div class="link-box">This is <b>laptop ${net.screen + 1}</b>. ${
-    link.full
-      ? 'The main laptop is already racing with another one, so this one runs its own races.'
-      : link.screens.includes(0)
-        ? 'To race together, turn on <b>8-Player Local</b> in ⚙ Settings on the main laptop. Until then this one runs its own races.'
-        : 'The main laptop isn’t connected: this one runs its own races.'
-  }${link.notice ? `<br><b>${link.notice}</b>` : ''}</div>`;
+  const mainHere = link.screens.includes(0);
+  return {
+    kind: mainHere && !link.full ? 'wait' : 'off',
+    pill: link.full ? 'NOT LINKED' : mainHere ? 'NOT LINKED YET' : 'LAPTOP 1 NOT CONNECTED',
+    lines: [
+      ...notice,
+      `This is <b>laptop ${net.screen + 1}</b>. ${
+        link.full
+          ? 'The main laptop is already racing with another one, so this one runs its own races.'
+          : mainHere
+            ? 'It can reach the main laptop: turn on <b>8-Player Local</b> in ⚙ Settings on laptop 1 to race together.'
+            : 'The main laptop isn’t connected, so this one runs its own races.'
+      }`,
+    ],
+  };
+}
+
+/** The status light and its words. */
+const linkPill = (v: LinkView) =>
+  `<span class="link-pill ${v.kind}"><i class="link-dot"></i>${v.pill}</span>`;
+
+/** The 8-Player Local box under the QR code (click it, or press I, for the guide). */
+function linkPanel(): string {
+  const v = linkView();
+  if (!v) return '';
+  return `<div class="link-box ${v.kind}" id="link-box"><div class="link-head"><b>8-PLAYER LOCAL</b>${linkPill(v)}</div>${v.lines
+    .map((l) => `<div>${l}</div>`)
+    .join('')}</div>`;
 }
 
 function renderLobby(): void {
@@ -1171,6 +1241,8 @@ function renderLobby(): void {
   document.getElementById('tour-btn')!.onclick = () => startTour();
   document.getElementById('cup-btn')!.onclick = () => toggleCup();
   document.getElementById('set-btn')!.onclick = () => toggleSettings(true);
+  const box = document.getElementById('link-box');
+  if (box) box.onclick = () => toggleLinkHelp(true);
 }
 
 /** The line (or, in a tournament, the card) saying what the next start will be. */
@@ -1416,7 +1488,10 @@ function pingPartner(now: number): void {
   link.ping++;
   link.pingAt = now;
   net.sendLink({ t: 'ping', n: link.ping } satisfies LinkMsg, p);
-  if (state === 'lobby' && Math.floor(now / 1000) % 2 === 0) renderLobby();
+  if (Math.floor(now / 1000) % 2 === 0) {
+    if (state === 'lobby') renderLobby();
+    if (!settingsEl.hidden) renderSettings();
+  }
   if (!linkHelp.hidden) renderLinkHelp();
 }
 

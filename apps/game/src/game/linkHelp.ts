@@ -56,7 +56,7 @@ export function linkHelpHtml(info: ServerInfo | null, st: LinkStatus): string {
   const first = info?.screenUrls?.[0];
   const open = first ? (first.secure ?? first.plain) : 'the address shown below';
   const status = st.linked
-    ? `Linked with the ${st.screen ? 'main' : 'second'} laptop · ${linkQuality(st.rtt)}`
+    ? `Connected to the ${st.screen ? 'main' : 'second'} laptop: ready for up to 8 players · ${linkQuality(st.rtt)}`
     : st.on
       ? st.screen
         ? 'On, waiting for the main laptop'
@@ -64,8 +64,9 @@ export function linkHelpHtml(info: ServerInfo | null, st: LinkStatus): string {
       : st.screen
         ? 'Off at the main laptop (it turns it on in ⚙ Settings)'
         : 'Off (turn it on in ⚙ Settings)';
+  const kind = st.linked ? 'ok' : st.on ? 'wait' : 'off';
   return `<div class="howto link-help">
-  <h2>8-PLAYER LOCAL <small class="link-state">${status}</small></h2>
+  <h2>8-PLAYER LOCAL <small class="link-state ${kind}"><i class="link-dot"></i>${status}</small></h2>
   <section>
     <h3>What it is</h3>
     <p>Two laptops in the same room race <b>one race together</b>: up to 4 players on each,

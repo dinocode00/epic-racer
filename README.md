@@ -60,7 +60,13 @@ Each laptop shows split screens for its own players, and every racer is on both 
 3. On the second laptop (same Wi-Fi, or a network cable) open that address in Chrome, Edge or
    Safari, e.g. `https://192.168.1.20:4001`. Nothing to install. Accept the certificate
    warning the first time (the secure address lets the browser use Xbox controllers there).
-4. Each laptop has its own QR code: phones join the laptop whose code they scan. Xbox pads
+4. Check the status light, in the lobby under the QR code and on the 8-Player Local row in
+   **⚙ Settings**: green **LAPTOP 2 CONNECTED** (on the second laptop, **CONNECTED TO LAPTOP
+   1**) means the two are linked and ready for up to 8 players, and it shows how many have
+   joined on each and how quick the connection is. Blinking amber **WAITING FOR LAPTOP 2**
+   shows the address to open, and says so if the second laptop drops out. Both lobbies then
+   show eight places: a row for each laptop.
+5. Each laptop has its own QR code: phones join the laptop whose code they scan. Xbox pads
    and keyboards join the laptop they're plugged into. Ready up on both and the race starts on
    both.
 
@@ -68,7 +74,9 @@ There's no input delay on either laptop: each one runs the whole race itself, an
 presses travel between them. The other laptop's karts are predicted and put right the moment
 their real presses arrive (a few milliseconds over a cable, a few hundredths of a second over
 Wi-Fi). Twice a second the laptops compare a fingerprint of the race, and the main laptop
-repairs the other if they ever disagree. Pausing, results and tournaments are shared.
+repairs the other if they ever disagree. Pausing, results, best times and tournaments are
+shared. The Fire TV app's **Play with phones** is always the main screen, so it can't be the
+second laptop.
 
 **Cable (optional, smoothest):** a regular Ethernet patch cable (Cat 5e or Cat 6, RJ45
 plugs), plus a USB-C to Ethernet adapter for a laptop without a network port. Either plug

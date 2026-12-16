@@ -69,6 +69,18 @@ const b = await screen(1);
 await a.waitForSelector('.slots.eight', { timeout: 120000 });
 await b.waitForSelector('.slots.eight', { timeout: 120000 });
 ok('the two screens linked (eight places in both lobbies)');
+// The status light says so on both: green, and which laptop it's connected to.
+const pills = await Promise.all(
+  [a, b].map((p) =>
+    p
+      .waitForSelector('.link-box.ok .link-pill.ok', { timeout: 60000 })
+      .then((e) => e.textContent())
+      .catch(() => null),
+  ),
+);
+if (pills[0] !== 'LAPTOP 2 CONNECTED' || pills[1] !== 'CONNECTED TO LAPTOP 1')
+  fail(`status lights: ${pills.join(' / ')}`);
+else ok(`both status lights are green (${pills.join(' / ')})`);
 const qrA = await a.$eval('.lobby .url', (e) => e.textContent);
 const qrB = await b.$eval('.lobby .url', (e) => e.textContent);
 if (!qrB.endsWith('?s=1') || qrA.includes('?s=')) fail(`phone links: ${qrA} / ${qrB}`);
