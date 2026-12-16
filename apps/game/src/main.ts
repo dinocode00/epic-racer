@@ -167,7 +167,16 @@ const link = {
   notice: '',
   /** Second laptop: the race we've told the main one we've built (see sendLoaded). */
   loadedSent: -1,
+  /**
+   * Main: which laptop shows each player, in order (see fixLayout). Keyed by laptop; each
+   * list is that laptop's split-screen from top left, and laptop 1's come first on the grid.
+   */
+  layout: new Map<number, string[]>(),
 };
+/** A player across both laptops: the laptop their controls are on, and their key there. */
+const pid = (screen: number, key: string) => `${screen}/${key}`;
+const pidScreen = (id: string) => Number(id.slice(0, id.indexOf('/')));
+const pidKey = (id: string) => id.slice(id.indexOf('/') + 1);
 const isMain = () => net.screen === 0;
 /** The laptop this one races with right now (main: the first other one; else main), if any. */
 function partner(): number | undefined {
@@ -221,6 +230,7 @@ function sendLobby(): void {
     ],
     starting: startAt ? Math.max(1, Math.ceil((startAt - performance.now()) / 1000)) : 0,
     racing: state !== 'lobby',
+    layout: [...fixLayout()],
   };
   const json = JSON.stringify(msg);
   if (json === link.sentLobby) return;
@@ -326,6 +336,7 @@ net.onLink = (from, raw) => {
       else if (msg.c === 'cup') toggleCup();
       else if (msg.c === 'pause') pauseAction(msg.action);
       else if (msg.c === 'continue') afterResults();
+      else if (msg.c === 'move' && state === 'lobby') movePlayer(msg.id, msg.op);
       return;
     case 'loaded':
       if (isMain() && link.spec?.id === msg.id) {
@@ -379,18 +390,121 @@ function makeSpec(humans: RaceSpec['humans']): RaceSpec {
 
 /** Main: everyone in the lobby on both laptops, names made unique (results go by name). */
 function lobbyHumans(): RaceSpec['humans'] {
-  const p = partner()!;
-  const all = [
-    ...members.map((m) => ({ m: m as RosterMember, screen: 0 })),
-    ...(link.rosters.get(p) ?? []).map((m) => ({ m, screen: p })),
-  ];
+  const all = lobbyGroups().flatMap(([view, g]) => g.map((e) => ({ ...e, view })));
   const used = new Set<string>();
-  return all.map(({ m, screen }) => {
+  return all.map(({ m, from, view }) => {
     let name = m.name;
     for (let n = 2; used.has(name); n++) name = `${m.name.slice(0, 10)}${n}`;
     used.add(name);
-    return { name, color: m.color, vehicle: m.vehicle, screen, key: m.key };
+    return { name, color: m.color, vehicle: m.vehicle, screen: from, view, key: m.key };
   });
+}
+
+/** A player in a lobby group: who, and the laptop their controls are on. */
+interface Placed {
+  id: string;
+  m: RosterMember;
+  from: number;
+}
+/** Anyone in either laptop's lobby, by id (see pid). */
+function rosterMember(id: string): RosterMember | undefined {
+  const s = pidScreen(id),
+    key = pidKey(id);
+  const roster = s === net.screen ? myRoster() : (link.rosters.get(s) ?? []);
+  return roster.find((m) => m.key === key);
+}
+
+/**
+ * Main: bring the layout up to date with who is in the two lobbies. Players stay where they
+ * were put; a newcomer goes on their own laptop's screen, or the other one's if that's full.
+ */
+function fixLayout(): Map<number, string[]> {
+  const p = partner();
+  if (!isMain() || p === undefined) return (link.layout = new Map());
+  const present = new Map<string, number>();
+  for (const m of members) present.set(pid(0, m.key), 0);
+  for (const m of link.rosters.get(p) ?? []) present.set(pid(p, m.key), p);
+  const seen = new Set<string>();
+  const next = new Map(
+    [0, p].map((v) => [
+      v,
+      (link.layout.get(v) ?? []).filter((id) => present.has(id) && !seen.has(id) && seen.add(id)),
+    ]),
+  );
+  for (const [id, s] of present) {
+    if (seen.has(id)) continue;
+    const home = next.get(s)!,
+      away = next.get(s === 0 ? p : 0)!;
+    (home.length < MAX_HUMANS || away.length >= MAX_HUMANS ? home : away).push(id);
+  }
+  link.layout = next;
+  return next;
+}
+
+/**
+ * Who each laptop shows in the lobby and in the race, in order: [laptop, players]. Linked,
+ * the main laptop's layout decides (the second laptop shows the one it last sent, with any of
+ * its own players it hasn't heard about yet at the end). Not linked: this laptop's players.
+ */
+function lobbyGroups(): [number, Placed[]][] {
+  const p = partner();
+  if (p === undefined)
+    return [
+      [net.screen, members.map((m) => ({ id: pid(net.screen, m.key), m, from: net.screen }))],
+    ];
+  const layout = isMain() ? fixLayout() : new Map(link.lobby?.layout ?? []);
+  const shown = new Set<string>();
+  const groups = [0, isMain() ? p : net.screen].map((v): [number, Placed[]] => [
+    v,
+    (layout.get(v) ?? []).flatMap((id) => {
+      const m = rosterMember(id);
+      if (!m || shown.has(id)) return [];
+      shown.add(id);
+      return [{ id, m, from: pidScreen(id) }];
+    }),
+  ]);
+  // Second laptop: players main hasn't placed yet (or an older main laptop without a layout).
+  for (const [s, roster] of [[net.screen, myRoster()], ...otherRosters()] as const)
+    for (const m of roster) {
+      const id = pid(s, m.key);
+      if (shown.has(id)) continue;
+      const g = groups.find(([v]) => v === s) ?? groups[0]!;
+      g[1].push({ id, m, from: s });
+    }
+  return groups;
+}
+
+/**
+ * Reorder a player in the lobby ('up' earlier, 'down' later) or move them to the other
+ * laptop's screen ('swap'). Their phone, pad or keys stay with the laptop they joined on;
+ * only where their view is shown changes. The second laptop asks the main one.
+ */
+function movePlayer(id: string, op: 'up' | 'down' | 'swap'): void {
+  if (state !== 'lobby') return;
+  if (following()) return net.sendLink({ t: 'cmd', c: 'move', id, op } satisfies LinkMsg, 0);
+  if (!linked()) {
+    const i = members.findIndex((m) => pid(net.screen, m.key) === id);
+    const j = op === 'up' ? i - 1 : op === 'down' ? i + 1 : -1;
+    if (i < 0 || j < 0 || j >= members.length) return;
+    [members[i], members[j]] = [members[j]!, members[i]!];
+    return renderLobby();
+  }
+  const layout = fixLayout();
+  const v = [...layout].find(([, ids]) => ids.includes(id))?.[0];
+  if (v === undefined) return;
+  const list = layout.get(v)!,
+    i = list.indexOf(id);
+  if (op === 'swap') {
+    const other = layout.get(v === 0 ? partner()! : 0)!;
+    if (other.length >= MAX_HUMANS) return;
+    list.splice(i, 1);
+    other.push(id);
+  } else {
+    const j = op === 'up' ? i - 1 : i + 1;
+    if (j < 0 || j >= list.length) return;
+    [list[i], list[j]] = [list[j]!, list[i]!];
+  }
+  renderLobby();
 }
 
 /** Main: send a race to the other laptop and start it here. */
@@ -422,7 +536,8 @@ function startLinkedRace(spec: RaceSpec): void {
   session = null;
   const kbPlayers = members.filter((m) => m.kind === 'keyboard').length;
   const players: PlayerSetup[] = spec.humans.map((h) => {
-    const base = { name: h.name, color: h.color, vehicle: h.vehicle };
+    const shown = (h.view ?? h.screen) === net.screen;
+    const base = { name: h.name, color: h.color, vehicle: h.vehicle, shown };
     if (h.screen !== net.screen) return { ...base, source: OTHER_LAPTOP, local: false };
     const m = members.find((x) => x.key === h.key);
     // Gone since the lobby: the autopilot drives their kart.
@@ -1053,8 +1168,38 @@ const STAT_GUIDE = `<div class="statguide">
   <p><b>WEIGHT</b> Heavy rides win bumps (they shove light ones aside) but are slower off the line and after a spin. Light rides get going fastest but get knocked around.</p>
 </div>`;
 
-/** One player's card in the lobby (`remote`: on the other laptop, shown but not driven here). */
-function slotHtml(m: RosterMember | undefined, i: number, count: number, remote: boolean): string {
+/** Where a lobby card sits, for its move buttons (see movePlayer). */
+interface CardMoves {
+  id: string;
+  first: boolean;
+  last: boolean;
+  /** The other laptop's number, when linked and there's room there; null when it's full. */
+  other?: number | null;
+  /** Controlled from another laptop than the one showing them. */
+  from?: number;
+}
+const moveBar = (mv: CardMoves) =>
+  `<div class="mv"><b data-mv="up" data-id="${mv.id}" class="${mv.first ? 'no' : ''}" title="Move earlier">‹</b>${
+    mv.other === undefined
+      ? ''
+      : `<b data-mv="swap" data-id="${mv.id}" class="swap ${mv.other === null ? 'no' : ''}" title="${
+          mv.other === null
+            ? 'The other laptop already shows 4 players'
+            : 'Show this player on the other laptop'
+        }">⇄ ${mv.other === null ? 'OTHER LAPTOP FULL' : `TO LAPTOP ${mv.other + 1}`}</b>`
+  }<b data-mv="down" data-id="${mv.id}" class="${mv.last ? 'no' : ''}" title="Move later">›</b></div>`;
+
+/**
+ * One player's card in the lobby (`remote`: their controls are on the other laptop, so it's
+ * shown but not driven here). `mv`: its move buttons.
+ */
+function slotHtml(
+  m: RosterMember | undefined,
+  i: number,
+  count: number,
+  remote: boolean,
+  mv?: CardMoves,
+): string {
   if (!m)
     return `<div class="slot empty"><div>${!remote && i === count ? joinHint() : ''}</div></div>`;
   {
@@ -1067,6 +1212,7 @@ function slotHtml(m: RosterMember | undefined, i: number, count: number, remote:
           : m.key === 'keyboard2'
             ? 'KEYS · WASD'
             : 'KEYS · ARROWS';
+    const via = mv?.from !== undefined ? ` · controls on laptop ${mv.from + 1}` : '';
     const pick =
       m.kind === 'gamepad'
         ? '◀ ▶ ride · A ready'
@@ -1075,9 +1221,10 @@ function slotHtml(m: RosterMember | undefined, i: number, count: number, remote:
           : '← → ride · Enter ready';
     return `<div class="slot on ${m.connected ? '' : 'off'} ${m.ready ? 'is-ready' : ''}" style="--c:${m.color}">
       <div class="who"><span>${m.name}</span><span class="tag">${tag}</span></div>
-      <div class="veh">${VEHICLE_ICONS[v.id] ?? ''}<div class="vn">${m.ready || remote ? '' : '◀ '}${v.name}${m.ready || remote ? '' : ' ▶'}<small>${VEHICLES.indexOf(v) + 1} / ${VEHICLES.length}</small></div>${m.ready ? '<div class="ready-banner">✔ READY</div>' : ''}</div>
+      <div class="veh">${VEHICLE_ICONS[v.id] ?? ''}<div class="vn">${m.ready || remote ? '' : '◀ '}${v.name}${m.ready || remote ? '' : ' ▶'}<small>${VEHICLES.indexOf(v) + 1} / ${VEHICLES.length}${via}</small></div>${m.ready ? '<div class="ready-banner">✔ READY</div>' : ''}</div>
       ${vehicleStatsHtml(v.id)}
       <div class="state ${m.ready ? 'ready' : ''}">${m.ready ? 'READY!' : m.kind === 'phone' ? 'choosing on phone…' : remote ? 'choosing…' : pick}</div>
+      ${mv ? moveBar(mv) : ''}
     </div>`;
   }
 }
@@ -1099,13 +1246,15 @@ function linkView(): LinkView | null {
   const notice = link.notice ? [`<b>${link.notice}</b>`] : [];
   if (p !== undefined) {
     const other = isMain() ? p + 1 : 1;
-    const here = members.length,
-      there = otherCount();
+    const groups = lobbyGroups();
+    const here = groups.find(([v]) => v === net.screen)?.[1].length ?? 0,
+      there = groups.find(([v]) => v !== net.screen)?.[1].length ?? 0;
     return {
       kind: 'ok',
       pill: isMain() ? `LAPTOP ${other} CONNECTED` : 'CONNECTED TO LAPTOP 1',
       lines: [
         `Ready for up to <b>8 players</b>: 4 on each laptop (now ${here} here, ${there} on laptop ${other}).`,
+        'Click <b>‹ ›</b> on a player to reorder, or <b>⇄</b> to show them on the other laptop.',
         `Connection: ${linkQuality(link.rtt)}`,
         ...(isMain() ? [] : ['Laptop 1 picks the track and settings and starts the race.']),
       ],
@@ -1170,26 +1319,46 @@ function renderLobby(): void {
   const info = net.info;
   const mine = myRoster();
   const others = otherRosters();
+  const groups = lobbyGroups();
   let slots: string;
-  if (others.length || (isMain() && settings.link && linked())) {
-    // 8-Player Local: both laptops' players, main laptop's on top.
-    const groups: [number, RosterMember[]][] = [
-      [net.screen, mine] as [number, RosterMember[]],
-      ...others,
-    ].sort((a, b) => a[0] - b[0]);
+  if (linked()) {
+    // 8-Player Local: what each laptop shows, main laptop's on top. Each card can be moved
+    // earlier or later, or to the other laptop's screen.
     slots = groups
-      .map(([screen, roster]) => {
+      .map(([screen, list], gi) => {
         const me = screen === net.screen;
         const label = `LAPTOP ${screen + 1}${me ? '<i>this one</i>' : ''}`;
+        const other = groups[1 - gi]!;
+        const room = other[1].length < MAX_HUMANS ? other[0] : null;
+        // This laptop's join hint goes in its first free card, if it can take another player.
+        const hint = me && members.length < MAX_HUMANS ? list.length : -1;
         return `<div class="laptop-label ${me ? 'me' : ''}">${label}</div>${Array.from(
           { length: MAX_HUMANS },
-          (_, i) => slotHtml(roster[i], i, roster.length, !me),
+          (_, i) => {
+            const e = list[i];
+            if (!e) return slotHtml(undefined, i, hint, false);
+            return slotHtml(e.m, i, list.length, e.from !== net.screen, {
+              id: e.id,
+              first: i === 0,
+              last: i === list.length - 1,
+              other: room,
+              from: e.from !== screen ? e.from : undefined,
+            });
+          },
         ).join('')}`;
       })
       .join('');
   } else
     slots = Array.from({ length: MAX_HUMANS }, (_, i) =>
-      slotHtml(mine[i], i, mine.length, false),
+      slotHtml(
+        mine[i],
+        i,
+        mine.length,
+        false,
+        mine[i] && mine.length > 1
+          ? { id: pid(net.screen, mine[i]!.key), first: i === 0, last: i === mine.length - 1 }
+          : undefined,
+      ),
     ).join('');
   const everyone = [...mine, ...others.flatMap(([, r]) => r)];
   const allReady = everyone.length > 0 && everyone.every((m) => m.ready);
@@ -1243,6 +1412,13 @@ function renderLobby(): void {
   document.getElementById('set-btn')!.onclick = () => toggleSettings(true);
   const box = document.getElementById('link-box');
   if (box) box.onclick = () => toggleLinkHelp(true);
+  ui.querySelectorAll<HTMLElement>('[data-mv]').forEach((b) => {
+    b.onclick = (ev) => {
+      ev.stopPropagation();
+      if (!b.classList.contains('no'))
+        movePlayer(b.dataset.id!, b.dataset.mv as 'up' | 'down' | 'swap');
+    };
+  });
 }
 
 /** The line (or, in a tournament, the card) saying what the next start will be. */

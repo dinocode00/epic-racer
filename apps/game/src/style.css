@@ -1638,3 +1638,43 @@ body {
     column-count: 1;
   }
 }
+/* Move buttons on a lobby card: earlier, to the other laptop, later (see movePlayer). */
+.lobby .slot .mv {
+  display: flex;
+  gap: 0.6vh;
+  justify-content: space-between;
+}
+.lobby .slot .mv b {
+  cursor: pointer;
+  min-width: 3.4vh;
+  padding: 0.3vh 0.8vh;
+  border-radius: 0.8vh;
+  text-align: center;
+  font-size: 1.8vh;
+  line-height: 1.6;
+  background: rgba(255, 255, 255, 0.1);
+  border: 0.2vh solid rgba(255, 255, 255, 0.2);
+  user-select: none;
+}
+.lobby .slot .mv b:hover {
+  background: var(--c);
+}
+.lobby .slot .mv b.swap {
+  flex: 1;
+  font-size: 1.4vh;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lobby .slot .mv b.no {
+  opacity: 0.25;
+  cursor: default;
+  background: transparent;
+}
+.lobby .slots.eight .slot .mv b {
+  font-size: 1.5vh;
+  padding: 0.2vh 0.5vh;
+}
+.lobby .slots.eight .slot .mv b.swap {
+  font-size: 1.15vh;
+}

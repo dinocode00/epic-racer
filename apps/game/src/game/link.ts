@@ -36,8 +36,18 @@ export interface RaceSpec {
   level: number;
   /** When the main laptop started it (ms since 1970): the best times board's date for it. */
   at: number;
-  /** Every player, in kart order (main laptop's first). */
-  humans: { name: string; color: string; vehicle: string; screen: number; key: string }[];
+  /**
+   * Every player, in kart order (those shown on the main laptop first). `screen`: the laptop
+   * their controls are on; `view`: the one that shows them (the same unless moved in the lobby).
+   */
+  humans: {
+    name: string;
+    color: string;
+    vehicle: string;
+    screen: number;
+    view?: number;
+    key: string;
+  }[];
   cup: { start: string; races: number; race: number } | null;
 }
 
@@ -57,12 +67,16 @@ export type LinkMsg =
       starting: number;
       /** A race is on (a second laptop that just arrived joins the next one). */
       racing: boolean;
+      /** Which laptop shows each player, in order: [laptop, player ids ("screen/key")]. */
+      layout?: [number, string[]][];
     }
   /** Second laptop to main: something its players asked for. */
   | { t: 'cmd'; c: 'track'; dir: number }
   | { t: 'cmd'; c: 'cup' }
   | { t: 'cmd'; c: 'pause'; action: PauseAction }
   | { t: 'cmd'; c: 'continue' }
+  /** Reorder a player, or move them to the other laptop's screen (see movePlayer). */
+  | { t: 'cmd'; c: 'move'; id: string; op: 'up' | 'down' | 'swap' }
   | { t: 'start'; spec: RaceSpec }
   /** Built the race and ready to go; main then says go and both clocks start. */
   | { t: 'loaded'; id: number }
