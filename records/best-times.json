@@ -69,10 +69,28 @@
       "at": 1796483150743
     },
     {
+      "name": "PAD3",
+      "vehicle": "DeLorean",
+      "time": 318.3,
+      "at": 1797465744161
+    },
+    {
+      "name": "PAD1",
+      "vehicle": "Mach 5",
+      "time": 342.117,
+      "at": 1797465744162
+    },
+    {
       "name": "PAD1",
       "vehicle": "Rose's Hot Wheel",
       "time": 342.3,
       "at": 1796483150744
+    },
+    {
+      "name": "PAD32",
+      "vehicle": "Westley's Hot Wheel",
+      "time": 344.3,
+      "at": 1797465744163
     },
     {
       "name": "PAD3",
