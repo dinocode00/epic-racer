@@ -32,6 +32,12 @@
     },
     {
       "name": "PAD1",
+      "vehicle": "'95 Corolla",
+      "time": 516.217,
+      "at": 1797466535974
+    },
+    {
+      "name": "PAD1",
       "vehicle": "Rose's Hot Wheel",
       "time": 530.667,
       "at": 1797465010094
@@ -53,12 +59,6 @@
       "vehicle": "Westley's Hot Wheel",
       "time": 561.8,
       "at": 1796343153142
-    },
-    {
-      "name": "PAD1",
-      "vehicle": "Westley's Hot Wheel",
-      "time": 567.433,
-      "at": 1797464148945
     }
   ],
   "middleEarth:2": [
