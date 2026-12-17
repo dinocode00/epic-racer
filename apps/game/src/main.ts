@@ -37,6 +37,7 @@ import {
 import { GameUpdates } from './game/updates.ts';
 import { BestTimesBoard } from './game/bestTimes.ts';
 import { TimesUploadRow } from './game/timesUpload.ts';
+import { NameEditor, escapeHtml, savedName } from './game/nameEditor.ts';
 import { TRACKS, trackById } from './game/tracks.ts';
 import { itemSkin } from './game/itemSkins.ts';
 import { AutoQuality, FpsMeter, LEVELS } from './game/quality.ts';
@@ -651,7 +652,15 @@ function syncPhone(m: Member): void {
 }
 
 // ---------------- local pads (keyboard, Xbox) ----------------
-type LocalPad = PadState & { a: boolean; b: boolean; start: boolean; lb: boolean; rb: boolean };
+type LocalPad = PadState & {
+  a: boolean;
+  b: boolean;
+  start: boolean;
+  lb: boolean;
+  rb: boolean;
+  /** Up (rename the player in the lobby). */
+  up: boolean;
+};
 const prevButtons = new Map<string, LocalPad>();
 function edges(key: string, now: LocalPad) {
   const prev = prevButtons.get(key);
@@ -663,9 +672,27 @@ function edges(key: string, now: LocalPad) {
     start: now.start && !was('start'),
     lb: now.lb && !was('lb'),
     rb: now.rb && !was('rb'),
+    up: now.up && !was('up'),
     left: now.steer < -0.6 && !(prev && prev.steer < -0.6),
     right: now.steer > 0.6 && !(prev && prev.steer > 0.6),
   };
+}
+
+// ---------------- racer names ----------------
+// Up (↑ / W / stick or D-pad up) on a lobby card, or its ✎, opens a keyboard on screen to
+// rename the player; the name is remembered for that controller on this laptop.
+const nameEd = new NameEditor(
+  (key, name) => {
+    const m = members.find((x) => x.key === key);
+    if (m) m.name = name;
+  },
+  () => renderLobby(),
+);
+function openRename(m: Member): void {
+  if (state !== 'lobby' || nameEd.open || m.kind === 'phone') return;
+  m.ready = false;
+  nameEd.start(m.key, m.name, m.color);
+  renderLobby();
 }
 
 // ---------------- how to play ----------------
@@ -918,6 +945,12 @@ function pollMenuButtons(): void {
     const was = padWas.get(gp.index) ?? now;
     padWas.set(gp.index, now);
     const hit = (k: string) => now[k] && !was[k];
+    if (nameEd.open) {
+      // Only the player being renamed drives the keyboard on screen.
+      if (nameEd.key === `gamepad:${gp.index}`)
+        nameEd.pad(now as Parameters<NameEditor['pad']>[0], hit);
+      continue;
+    }
     if (!linkHelp.hidden) {
       if (hit('y') || hit('b') || hit('start')) toggleLinkHelp(false);
       continue;
@@ -953,7 +986,8 @@ function pollMenuButtons(): void {
 }
 
 function pollLocal(): void {
-  const menus = () => !howTo.hidden || paused || !settingsEl.hidden || !linkHelp.hidden;
+  const menus = () =>
+    !howTo.hidden || paused || !settingsEl.hidden || !linkHelp.hidden || nameEd.busy;
   const menuUp = menus();
   pollMenuButtons();
   // While the guide, settings or pause menu is up (and on the press that closes it) lobby buttons
@@ -968,6 +1002,7 @@ function pollLocal(): void {
     start: keyboard.has('Enter'),
     lb: false,
     rb: keyboard.has('KeyT'),
+    up: keyboard.has('ArrowUp'),
   };
   handleLocal('keyboard', 'keyboard', kb, () => keyboard, act);
   // Keyboard player 2 on the same keyboard: Space joins / readies, A D change ride, Q leaves.
@@ -978,6 +1013,7 @@ function pollLocal(): void {
     start: false,
     lb: false,
     rb: false,
+    up: keyboard.has('KeyW'),
   };
   handleLocal('keyboard2', 'keyboard', kb2, () => kbWasd, act);
   for (const gp of connectedGamepads()) {
@@ -991,6 +1027,7 @@ function pollLocal(): void {
       start: !!raw.buttons[9]?.pressed,
       lb: !!raw.buttons[4]?.pressed,
       rb: !!raw.buttons[5]?.pressed,
+      up: !!raw.buttons[12]?.pressed || (raw.axes[1] ?? 0) < -0.6,
     };
     handleLocal(`gamepad:${gp.index}`, 'gamepad', p, () => src, act);
   }
@@ -1015,7 +1052,7 @@ function handleLocal(
     if (e.a && members.length < MAX_HUMANS) {
       members.push({
         key,
-        name: (kind === 'keyboard' ? 'P' : 'PAD') + (members.length + nameBase()),
+        name: savedName(key) ?? (kind === 'keyboard' ? 'P' : 'PAD') + (members.length + nameBase()),
         color: freeColor(),
         vehicle: VEHICLES[members.length % 3]!.id,
         ready: false,
@@ -1027,6 +1064,7 @@ function handleLocal(
     }
     return;
   }
+  if (!m.ready && e.up) return openRename(m);
   const ids = VEHICLES.map((v) => v.id);
   if (!m.ready && (e.left || e.right)) {
     m.vehicle = ids[(ids.indexOf(m.vehicle) + (e.right ? 1 : ids.length - 1)) % ids.length]!;
@@ -1215,12 +1253,17 @@ function slotHtml(
     const via = mv?.from !== undefined ? ` · controls on laptop ${mv.from + 1}` : '';
     const pick =
       m.kind === 'gamepad'
-        ? '◀ ▶ ride · A ready'
+        ? '◀ ▶ ride · ▲ name · A ready'
         : m.key === 'keyboard2'
-          ? 'A / D ride · Space ready'
-          : '← → ride · Enter ready';
+          ? 'A / D ride · W name · Space ready'
+          : '← → ride · ↑ name · Enter ready';
+    // Players on this laptop with a pad or keys can rename here (a phone names itself).
+    const rename =
+      !remote && m.kind !== 'phone'
+        ? `<b class="ren" data-ren="${escapeHtml(m.key)}" title="Change name">✎</b>`
+        : '';
     return `<div class="slot on ${m.connected ? '' : 'off'} ${m.ready ? 'is-ready' : ''}" style="--c:${m.color}">
-      <div class="who"><span>${m.name}</span><span class="tag">${tag}</span></div>
+      <div class="who"><span>${escapeHtml(m.name)}</span>${rename}<span class="tag">${tag}</span></div>
       <div class="veh">${VEHICLE_ICONS[v.id] ?? ''}<div class="vn">${m.ready || remote ? '' : '◀ '}${v.name}${m.ready || remote ? '' : ' ▶'}<small>${VEHICLES.indexOf(v) + 1} / ${VEHICLES.length}${via}</small></div>${m.ready ? '<div class="ready-banner">✔ READY</div>' : ''}</div>
       ${vehicleStatsHtml(v.id)}
       <div class="state ${m.ready ? 'ready' : ''}">${m.ready ? 'READY!' : m.kind === 'phone' ? 'choosing on phone…' : remote ? 'choosing…' : pick}</div>
@@ -1377,7 +1420,7 @@ function renderLobby(): void {
           ? 'Waiting for everyone to be ready'
           : '';
   const linkedSlots = slots.includes('laptop-label');
-  ui.innerHTML = `<div class="lobby">
+  ui.innerHTML = `<div class="lobby ${linkedSlots ? 'eight' : ''}">
     <div class="top"><h1>EPIC RACER</h1><div class="actions"><span class="lb-btn" id="set-btn">⚙ SETTINGS <i class="hint">O / Menu</i></span><span class="lb-btn cup-btn ${cupMode ? 'on' : ''}" id="cup-btn">🏆 TOURNAMENT ${cupMode ? 'ON' : 'OFF'} <i class="hint">G / View</i></span><span class="lb-btn" id="tour-btn">🎥 MAP TOUR <i class="hint">M / X</i></span><span class="lb-btn" id="howto-btn">? HOW TO PLAY <i class="hint">H / Y</i></span></div></div>
     <div class="side">${
       net.standalone
@@ -1412,6 +1455,13 @@ function renderLobby(): void {
   document.getElementById('set-btn')!.onclick = () => toggleSettings(true);
   const box = document.getElementById('link-box');
   if (box) box.onclick = () => toggleLinkHelp(true);
+  ui.querySelectorAll<HTMLElement>('[data-ren]').forEach((b) => {
+    b.onclick = (ev) => {
+      ev.stopPropagation();
+      const m = members.find((x) => x.key === b.dataset.ren);
+      if (m) openRename(m);
+    };
+  });
   ui.querySelectorAll<HTMLElement>('[data-mv]').forEach((b) => {
     b.onclick = (ev) => {
       ev.stopPropagation();
@@ -1463,6 +1513,7 @@ function startRace(
 ): void {
   showroom = null;
   state = 'race';
+  nameEd.close();
   howTo.hidden = true;
   linkHelp.hidden = true;
   lastRace = { players, laps };
@@ -1728,6 +1779,10 @@ requestAnimationFrame(loop);
 
 window.addEventListener('keydown', (e) => {
   if (e.code === 'F2') view.setLook(view.look === 'modern' ? 'retro' : 'modern');
+  if (nameEd.open) {
+    nameEd.keydown(e);
+    return;
+  }
   if (!linkHelp.hidden) {
     if (['KeyI', 'Escape', 'Backspace', 'KeyB'].includes(e.code)) toggleLinkHelp(false);
     return;

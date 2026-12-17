@@ -12,6 +12,7 @@ import { World } from '../render/world.ts';
 import { ChaseCam } from './camera.ts';
 import { Hud } from './hud.ts';
 import { Minimap } from './minimap.ts';
+import { NameTags } from './nameTags.ts';
 import type { InputSource } from './input.ts';
 import { type LinkSetup, quantizePad } from './link.ts';
 
@@ -90,6 +91,8 @@ export class RaceSession {
   private itemViews: ItemViews;
   private cams: ChaseCam[];
   private huds: Hud[];
+  /** Each viewport's faint names over the other players nearby. */
+  private tags: NameTags[];
   private spectator?: ChaseCam;
   private humans: number[];
   /** The players with a camera on this laptop (all of them, except in 8-Player Local). */
@@ -200,6 +203,7 @@ export class RaceSession {
       h.setRect(...r);
       return h;
     });
+    this.tags = this.huds.map((h) => new NameTags(h.el));
     if (nView > 1) {
       const mk = (css: Partial<CSSStyleDeclaration>) => {
         const d = document.createElement('div');
@@ -486,9 +490,23 @@ export class RaceSession {
       });
     }
     this.view.render(this.world.scene, vps);
+    this.updateTags();
 
     if (!this.net && this.race.phase === 'finished' && !this.finishedFired)
       this.finish(this.race.karts, this.race.assisted);
+  }
+
+  /** Names over the other players' vehicles (not the AI's) near each player shown here. */
+  private updateTags(): void {
+    const time = performance.now() / 1000;
+    this.viewers.forEach((pi, i) => {
+      const others = this.players.flatMap((p, j) => {
+        if (j === pi) return [];
+        const id = this.humans[j]!;
+        return [{ id, view: this.views[id]!, name: p.name, color: p.color }];
+      });
+      this.tags[i]!.update(this.cams[i]!.camera, this.views[this.humans[pi]!]!, others, time);
+    });
   }
 
   /** The finishing order, to the results screen. */

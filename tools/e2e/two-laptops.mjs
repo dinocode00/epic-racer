@@ -175,6 +175,30 @@ if (!ONE_EACH) {
   );
 }
 
+// Laptop 2's arrow-keys player renames themselves on the keyboard on screen: P5 becomes DAD,
+// on both lobbies (and in the race below).
+await until(
+  b,
+  'ArrowUp',
+  () => !document.querySelector('.name-overlay')?.hidden,
+  'the name keyboard opens',
+);
+for (let i = 0; i < 4; i++) await b.keyboard.press('Backspace');
+await b.keyboard.type('Dad', { delay: 150 });
+await b.keyboard.press('Enter');
+{
+  const want = ONE_EACH
+    ? '[["LAPTOP 1",["P1"]],["LAPTOP 2",["DAD"]]]'
+    : '[["LAPTOP 1",["P6","P1"]],["LAPTOP 2",["DAD"]]]';
+  let rows = [];
+  for (let i = 0; i < 10 && !(rows[0] === want && rows[1] === want); i++) {
+    await a.waitForTimeout(500);
+    rows = [await lobbyRows(a), await lobbyRows(b)];
+  }
+  if (rows[0] === want && rows[1] === want) ok(`renamed P5 to DAD on laptop 2: ${want}`);
+  else fail(`rename: lobbies show ${rows.join(' / ')}, wanted ${want}`);
+}
+
 // Pick a ride, then everyone ready.
 await tap(b, 'ArrowRight');
 await until(a, 'Enter', has('keyboard', true), 'main laptop player readies');
@@ -202,7 +226,7 @@ const ia = await info(a),
   ib = await info(b);
 if (ia.karts !== N + 2 || ib.karts !== N + 2) fail(`karts: ${ia.karts} / ${ib.karts}`);
 else ok(`${N + 2} racers on both (players ${ia.humans.join(' ')} + 2 AI)`);
-const wantShown = ONE_EACH ? ['P1', 'P5'] : ['P6,P1', 'P5'];
+const wantShown = ONE_EACH ? ['P1', 'DAD'] : ['P6,P1', 'DAD'];
 if (ia.shown !== wantShown[0] || ib.shown !== wantShown[1])
   fail(`views: laptop 1 shows ${ia.shown}, laptop 2 shows ${ib.shown}`);
 else ok(`laptop 1 shows ${ia.shown}, laptop 2 shows ${ib.shown}`);

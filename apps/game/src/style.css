@@ -427,6 +427,7 @@ body {
   border-radius: 2vh;
   padding: 2vh 2.4vh;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: repeat(5, auto);
   align-content: space-between;
   gap: 0.8vh;
@@ -1337,13 +1338,18 @@ body {
   .lobby {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: none;
-    grid-auto-rows: auto;
+    /* Each row as tall as what's in it (the page scrolls), never squeezed over the next. */
+    grid-auto-rows: max-content;
+  }
+  .lobby.eight .side {
+    max-width: none;
   }
   .lobby .join {
     justify-self: center;
   }
   .lobby .slots {
-    grid-auto-rows: minmax(18vh, auto);
+    /* (Cards size their insides from their own height, so they get a set one.) */
+    grid-auto-rows: 36vh;
   }
   .lobby .actions {
     justify-content: flex-start;
@@ -1432,36 +1438,6 @@ body {
 .lobby .laptop-label i::before {
   content: ' · ';
 }
-.lobby .slots.eight .slot {
-  padding: 1.2vh 1.4vh;
-  border-radius: 1.4vh;
-}
-.lobby .slots.eight .slot .who {
-  font-size: 2.4vh;
-  gap: 0.8vh;
-  min-width: 0;
-}
-.lobby .slots.eight .slot .who > span:first-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.lobby .slots.eight .slot .who .tag {
-  font-size: 1.3vh;
-}
-.lobby .slots.eight .slot .veh svg {
-  max-height: 6.5vh;
-}
-.lobby .slots.eight .slot .veh .vn {
-  font-size: 1.8vh;
-}
-.lobby .slots.eight .slot .state {
-  font-size: 1.7vh;
-  padding: 0.5vh;
-}
-.lobby .slots.eight .slot.empty {
-  font-size: 1.8vh;
-}
 /* The 8-Player Local box under the QR code: as wide as the join panel, never wider. */
 .lobby .link-box {
   width: 0;
@@ -1488,6 +1464,9 @@ body {
 }
 .lobby .link-box b {
   color: var(--gold);
+}
+.lobby .link-box .link-head > b {
+  white-space: nowrap;
 }
 .lobby .link-box .link-head {
   display: flex;
@@ -1546,26 +1525,6 @@ body {
 .link-help h2 small.link-state .link-dot {
   margin-right: 0.8vh;
   vertical-align: middle;
-}
-/* Eight places: compact cards (the ride's special is in How to play). */
-.lobby .slots.eight .vspecial {
-  display: none;
-}
-.lobby .slots.eight .vstats {
-  gap: 0.3vh;
-}
-.lobby .slots.eight .vs-row {
-  grid-template-columns: 8.5vh 1fr;
-  font-size: 1.25vh;
-}
-.lobby .slots.eight .vn small {
-  font-size: 1.2vh;
-}
-.lobby .slots.eight .slot .ready-banner {
-  left: -1.4vh;
-  right: -1.4vh;
-  font-size: 2.6vh;
-  padding: 0.6vh 0;
 }
 .mono {
   font-family: ui-monospace, monospace;
@@ -1671,10 +1630,233 @@ body {
   cursor: default;
   background: transparent;
 }
-.lobby .slots.eight .slot .mv b {
-  font-size: 1.5vh;
-  padding: 0.2vh 0.5vh;
+
+/* Eight places: the join panel gives the cards more room (its lines wrap instead). */
+.lobby.eight .side {
+  max-width: 26vw;
 }
-.lobby .slots.eight .slot .mv b.swap {
-  font-size: 1.15vh;
+/* Lobby cards size everything inside from the card itself (container units), so nothing is
+   cut off whatever the screen's shape: 16:9, a 16:10 MacBook, a browser window with toolbars,
+   four cards or eight. --u is 1% of the card's height, or less when the card is narrow. */
+.lobby .slot {
+  container-type: size;
+  --u: min(0.95cqh, 1.55cqw);
+}
+.lobby .slot > * {
+  min-width: 0;
+}
+.lobby .slot .who {
+  font-size: calc(var(--u) * 6.6);
+  gap: calc(var(--u) * 2);
+}
+.lobby .slot .who > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lobby .slot .who .tag {
+  flex: none;
+  font-size: calc(var(--u) * 3.3);
+  padding: calc(var(--u) * 0.8) calc(var(--u) * 1.8);
+  border-radius: calc(var(--u) * 1.6);
+}
+.lobby .slot .veh svg {
+  height: calc(var(--u) * 17);
+  max-height: none;
+}
+.lobby .slot .veh .vn {
+  font-size: calc(var(--u) * 5);
+  margin-top: calc(var(--u) * 0.8);
+}
+.lobby .slot .veh .vn small {
+  font-size: calc(var(--u) * 3.3);
+}
+.lobby .slot .vstats {
+  gap: calc(var(--u) * 1);
+}
+.lobby .slot .vs-row {
+  grid-template-columns: calc(var(--u) * 22) minmax(0, 1fr);
+  font-size: calc(var(--u) * 3.4);
+}
+.lobby .slot .vs-bar {
+  height: calc(var(--u) * 2.6);
+  border-radius: calc(var(--u) * 1.3);
+}
+.lobby .slot .vspecial {
+  font-size: calc(var(--u) * 3.4);
+  padding: calc(var(--u) * 1.2) calc(var(--u) * 2);
+  border-radius: calc(var(--u) * 2);
+}
+.lobby .slot .state {
+  font-size: calc(var(--u) * 4.4);
+  padding: calc(var(--u) * 1.4);
+  border-radius: calc(var(--u) * 2.4);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lobby .slot.empty {
+  font-size: calc(var(--u) * 5);
+}
+.lobby .slot .ready-banner {
+  font-size: calc(var(--u) * 7);
+  padding: calc(var(--u) * 1.6) 0;
+}
+.lobby .slot .mv {
+  gap: calc(var(--u) * 1.5);
+}
+.lobby .slot .mv b {
+  font-size: calc(var(--u) * 4.2);
+  min-width: calc(var(--u) * 9);
+  padding: 0 calc(var(--u) * 1.2);
+  border-radius: calc(var(--u) * 2);
+  border-width: calc(var(--u) * 0.5);
+}
+.lobby .slot .mv b.swap {
+  font-size: calc(var(--u) * 3.1);
+}
+/* Eight places: compact cards, drawn at about 2 wide by 3 tall (the ride's special is in How
+   to play). */
+.lobby .slots.eight .slot {
+  --u: min(1cqh, 1.55cqw);
+  padding: 1.2vh 1.4vh;
+  border-radius: 1.4vh;
+  gap: 0;
+}
+.lobby .slots.eight .vspecial {
+  display: none;
+}
+.lobby .slots.eight .slot .ready-banner {
+  left: -1.4vh;
+  right: -1.4vh;
+}
+/* ✎ beside a player's name in the lobby: rename them (see game/nameEditor.ts). */
+.lobby .slot .who .ren {
+  flex: none;
+  cursor: pointer;
+  font-size: 0.7em;
+  line-height: 1;
+  padding: 0.15em 0.3em;
+  border-radius: 0.3em;
+  opacity: 0.65;
+  background: rgba(255, 255, 255, 0.1);
+  user-select: none;
+}
+.lobby .slot .who .ren:hover {
+  opacity: 1;
+  background: var(--c);
+}
+.lobby .slot .who .tag {
+  margin-left: auto;
+}
+/* The keyboard on screen for a racer's name. */
+.name-overlay {
+  z-index: 40;
+}
+.name-menu {
+  width: min(94vw, 92vh);
+  padding: 3vh 3.4vh;
+  border-color: var(--c);
+}
+.name-menu h2 {
+  font-size: 4.4vh;
+  margin-bottom: 2vh;
+}
+.name-field {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3vh;
+  margin: 0 auto 2.4vh;
+  padding: 1.2vh 2vh;
+  max-width: 60vh;
+  border-radius: 1.4vh;
+  background: rgba(255, 255, 255, 0.08);
+  border-bottom: 0.6vh solid var(--c);
+  font-size: 5.4vh;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  min-height: 7vh;
+  position: relative;
+}
+.name-field .caret {
+  width: 0.5vh;
+  height: 5vh;
+  background: var(--gold);
+  animation: link-blink 1s steps(1) infinite;
+}
+.name-field small {
+  position: absolute;
+  right: 1.6vh;
+  bottom: 0.6vh;
+  font-size: 1.6vh;
+  font-weight: 700;
+  letter-spacing: 0;
+  opacity: 0.55;
+}
+.name-keys {
+  display: grid;
+  gap: 1vh;
+}
+.nk-row {
+  display: flex;
+  justify-content: center;
+  gap: 1vh;
+}
+.nk-row b {
+  flex: 1 1 0;
+  max-width: 7.4vh;
+  padding: 1.3vh 0;
+  border-radius: 1vh;
+  font-size: 3vh;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.1);
+  border: 0.25vh solid rgba(255, 255, 255, 0.18);
+  cursor: pointer;
+  user-select: none;
+}
+.nk-row b.wide {
+  max-width: none;
+  font-size: 2.3vh;
+}
+.nk-row b.done {
+  background: #23853d;
+}
+.nk-row b:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+.nk-row b.sel {
+  background: var(--gold);
+  color: #1a1426;
+  border-color: #fff;
+  transform: scale(1.08);
+  box-shadow: 0 0 2vh rgba(245, 197, 24, 0.6);
+}
+.name-menu .pause-hint {
+  margin-top: 2.4vh;
+  line-height: 1.6;
+}
+.name-menu .pause-hint b {
+  color: var(--gold);
+}
+
+/* A faint name over another player's vehicle nearby, in a race (see game/nameTags.ts). */
+.vp .ntag {
+  position: absolute;
+  pointer-events: none;
+  white-space: nowrap;
+  transform-origin: 50% 100%;
+  padding: 0.1em 0.5em 0.15em;
+  border-bottom: 0.35vh solid var(--c);
+  border-radius: 0.3em;
+  background: rgba(10, 8, 24, 0.35);
+  color: #fff;
+  font-size: calc(min(4vh, 3.2vw) * (0.45 + 0.55 * var(--s, 1)));
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-shadow:
+    0 0 0.4em var(--c),
+    0 0.08em 0.15em rgba(0, 0, 0, 0.8);
+  will-change: transform, opacity, left, top;
 }
