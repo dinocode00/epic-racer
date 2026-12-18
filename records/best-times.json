@@ -63,6 +63,12 @@
   ],
   "middleEarth:2": [
     {
+      "name": "DAD",
+      "vehicle": "Nazgûl",
+      "time": 317.917,
+      "at": 1797630526932
+    },
+    {
       "name": "PAD2",
       "vehicle": "'95 Corolla",
       "time": 318.117,
@@ -85,6 +91,12 @@
       "vehicle": "Rose's Hot Wheel",
       "time": 342.3,
       "at": 1796483150744
+    },
+    {
+      "name": "WES",
+      "vehicle": "Mach 5",
+      "time": 343.383,
+      "at": 1797630526933
     },
     {
       "name": "PAD32",
