@@ -19,6 +19,18 @@
       "at": 1796343153141
     },
     {
+      "name": "WES",
+      "vehicle": "Rose's Hot Wheel",
+      "time": 498.817,
+      "at": 1797630004122
+    },
+    {
+      "name": "DAD",
+      "vehicle": "Pod Racer",
+      "time": 499.083,
+      "at": 1797630004123
+    },
+    {
       "name": "PAD3",
       "vehicle": "Rose's Hot Wheel",
       "time": 504.3,
@@ -47,18 +59,6 @@
       "vehicle": "Westley's Hot Wheel",
       "time": 519.567,
       "at": 1797629370125
-    },
-    {
-      "name": "PAD1",
-      "vehicle": "Rose's Hot Wheel",
-      "time": 530.667,
-      "at": 1797465010094
-    },
-    {
-      "name": "PAD3",
-      "vehicle": "'95 Corolla",
-      "time": 537.867,
-      "at": 1797464148944
     }
   ],
   "middleEarth:2": [
