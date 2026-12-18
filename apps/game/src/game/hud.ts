@@ -1,5 +1,6 @@
 import { type KartState, SPECIAL_OF, driftLevel } from '@epic/sim';
 import { ROULETTE, itemSkin } from './itemSkins.ts';
+import { escapeHtml } from './nameEditor.ts';
 
 const ordinal = (n: number): string => {
   const s = ['th', 'st', 'nd', 'rd'];
@@ -33,7 +34,7 @@ export class Hud {
     this.el.innerHTML = `
       <div class="place"></div>
       <div class="lap"></div>
-      <div class="name" style="background:${color}">${name}</div>
+      <div class="name" style="background:${color}">${escapeHtml(name)}</div>
       <div class="speedo"><div class="kmh">0</div><div class="unit">KM/H</div><div class="bar"><i></i></div></div>
       <div class="drift"><i></i><i></i><i></i></div>
       <div class="draft">SLIPSTREAM<div class="meter"><i></i></div></div>

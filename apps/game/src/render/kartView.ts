@@ -65,6 +65,8 @@ export class KartView {
 
   /** Bounding sphere of the model in kart-local space (long pods reach far ahead). */
   private bounds = new THREE.Sphere();
+  /** Height of the top of the vehicle, in the kart's own frame. */
+  private top = 1;
 
   /**
    * `lift`: what carries the kart forward (the lift-ahead item) and rescues it after a fall:
@@ -77,7 +79,9 @@ export class KartView {
   ) {
     this.model = buildVehicle(vehicleId, color);
     this.root.add(this.model);
-    new THREE.Box3().setFromObject(this.model).getBoundingSphere(this.bounds);
+    const box = new THREE.Box3().setFromObject(this.model);
+    box.getBoundingSphere(this.bounds);
+    this.top = box.max.y;
     for (const ex of this.model.userData.exhausts) {
       const f = flame();
       f.position.copy(ex);
@@ -385,6 +389,12 @@ export class KartView {
   private flameOn = false;
 
   /** True when any part of this kart would sit right on top of the given camera. */
+  /** Where a name hangs over the vehicle (in the world): a little above its roof. */
+  namePoint(out: THREE.Vector3): THREE.Vector3 {
+    out.set(this.bounds.center.x, this.top + 0.8, this.bounds.center.z);
+    return this.root.localToWorld(out);
+  }
+
   crowds(cam: THREE.Vector3): boolean {
     tmp.copy(this.bounds.center);
     this.root.localToWorld(tmp);

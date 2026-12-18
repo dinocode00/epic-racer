@@ -42,8 +42,12 @@ Prefer a terminal? `pnpm install` then `pnpm start` does the same with Node 22+ 
    that screen to the TV (HDMI, AirPlay, Chromecast tab cast…).
 2. Each player scans the QR code with their iPhone (same Wi-Fi), types a name and picks a
    ride. Xbox controllers join with **A**, the keyboard with **Enter** / **Space**.
+   Pad and keyboard players can rename themselves (up to 10 letters): press **Up** (↑ / W /
+   stick or D-pad up) or click **✎** by their name, and type on the keyboard on screen. The
+   name is remembered for that controller next time.
 3. When everyone is **Ready** the race starts. 2 players split the screen top/bottom,
-   3-4 players get quarters.
+   3-4 players get quarters. Drive near another player and their name flickers faintly over
+   their vehicle, so you can tell who's who (the AI racers have none).
 
 If phones can't reach the URL, check they're on the same Wi-Fi and that the computer's
 firewall allows Node on port 4000.
@@ -145,6 +149,7 @@ app from before version 1.1 has no update button: install 1.1 over it once with 
 | -------------------------- | --------------- | ------------------------- | ------------------ | --------------------- |
 | Join / ready               | Enter           | Enter / Space             | A                  | READY                 |
 | Change ride (lobby)        | ← →             | ← → / A D                 | Stick / D-pad      | Tap a ride            |
+| Rename (lobby)             | ↑               | ↑ / W                     | Stick / D-pad up   | Name box on the phone |
 | Change track (lobby)       | T               | T                         | LB / RB            | ◀ ▶                   |
 | Map tour (lobby)           | M               | M                         | X                  | —                     |
 | Tournament on/off (lobby)  | G               | G                         | View               | —                     |
