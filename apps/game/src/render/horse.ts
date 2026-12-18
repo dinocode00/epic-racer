@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { DETAIL, MAT, type Ring, loftBody, tube } from './modelKit.ts';
+import { DETAIL, MAT, type Ring, type VehicleModel, loftBody, tube } from './modelKit.ts';
 import * as tex from './textures.ts';
 
 /**
@@ -433,4 +433,27 @@ export function buildHorse(o: HorseOpts): Horse {
   };
   animate(0, 0, 0);
   return { rig, bit, mane, animate };
+}
+
+/**
+ * The White Horse as the code builds it: only used if the Blender model (with its riders,
+ * tools/blender/whitehorse.py) failed to load.
+ */
+export function whiteHorse(): VehicleModel {
+  const root = new THREE.Group() as VehicleModel;
+  const body = new THREE.Group();
+  const horse = buildHorse({ coat: 0xf0eee8, mane: 0xf2ecdd });
+  body.add(horse.rig);
+  root.add(body);
+  root.userData = {
+    body,
+    wheels: [],
+    exhausts: [],
+    hover: false,
+    dust: true,
+    camHeight: 3.7,
+    rear: [new THREE.Vector3(-0.2, 0.05, 0.75), new THREE.Vector3(0.2, 0.05, 0.75)],
+    animate: horse.animate,
+  };
+  return root;
 }

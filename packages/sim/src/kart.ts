@@ -35,6 +35,7 @@ export const SPECIAL_OF: Record<string, SpecialKind> = {
   chevy: 'missile',
   nitemare: 'flame',
   rose: 'burst',
+  whitehorse: 'burst',
 };
 /** Top-speed multiplier while a special runs (the jacks ride on a normal boost). */
 const SPECIAL_SPEED: Record<SpecialKind, number> = {

@@ -15,6 +15,8 @@ export interface VehicleModel extends THREE.Group {
     camHeight?: number;
     /** Ghostly vehicles trail smoke instead of jet flames. */
     ghost?: boolean;
+    /** Hooves kick up dust on a boost instead of jet flames. */
+    dust?: boolean;
     /** Per-frame animation (gallop, cloak flutter). */
     animate?: (t: number, speed: number, dt: number) => void;
   };

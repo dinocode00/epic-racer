@@ -46,6 +46,11 @@ export const VEHICLE_SPECIALS: Record<string, { icon: string; name: string; text
     name: 'Flame Vent',
     text: 'Speed burst; a fire jet scorches anyone behind.',
   },
+  whitehorse: {
+    icon: '💖',
+    name: 'Love Burst',
+    text: 'Explodes in pinky-red sparks and hearts that stop every racer around you, then the horse gallops away.',
+  },
   rose: {
     icon: '✨',
     name: 'Spark Burst',

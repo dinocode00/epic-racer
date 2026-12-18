@@ -259,6 +259,23 @@ describe('items', () => {
     expect(r!.speed).toBeGreaterThan(far!.speed);
   });
 
+  it("the White Horse's Love Burst works like the Spark Burst", () => {
+    const race = setup(
+      ['whitehorse', 'bat'],
+      [
+        [60, 0],
+        [70, 2], // close by
+      ],
+    );
+    const [h, near] = race.karts;
+    for (const k of race.karts) k.speed = 30;
+    give(h!, 'special');
+    race.items.use(h!);
+    expect(h!.special?.kind).toBe('burst');
+    expect(near!.stunTime).toBeGreaterThan(1);
+    expect(h!.stunTime).toBe(0);
+  });
+
   it('the Great Eagle carries you well up the road, safe, and sets you down on it', () => {
     const race = new Race(MIDDLE_EARTH, [{ vehicle: VEHICLES[1]!, human: true }], 2);
     race.phase = 'racing';

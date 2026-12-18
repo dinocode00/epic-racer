@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { type GLTF, GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { ragMaterial } from './horse.ts';
+import { coatBump } from './textures.ts';
 import { DETAIL, MAT, type VehicleModel } from './modelKit.ts';
 import batmobileGlb from './models/batmobile.glb?url';
 import catGlb from './models/cat.glb?url';
@@ -17,6 +18,7 @@ import podracerGlb from './models/podracer.glb?url';
 import roseGlb from './models/rose.glb?url';
 import pumpkinsGlb from './models/pumpkins.glb?url';
 import tractorsGlb from './models/tractors.glb?url';
+import whitehorseGlb from './models/whitehorse.glb?url';
 import { wraithCloak } from './nazgul.ts';
 
 /**
@@ -58,6 +60,7 @@ export async function preloadRigged(): Promise<void> {
     ['chevy', chevyGlb],
     ['nitemare', nitemareGlb],
     ['rose', roseGlb],
+    ['whitehorse', whitehorseGlb],
   ] as const;
   // Download them all at once, then parse one at a time (in order, as before).
   const downloads = files.map(([, url]) => download(url));
@@ -146,25 +149,9 @@ export function nazgulRigged(accent: number): VehicleModel {
   cloak.mesh.castShadow = false;
   body.add(cloak.mesh);
 
-  const mixer = new THREE.AnimationMixer(scene);
-  const clip = (name: string) =>
-    mixer.clipAction(THREE.AnimationClip.findByName(gltf.animations, name)!);
-  const idle = clip('Idle').play();
-  const gallop = clip('Gallop').play();
-  idle.time = Math.random() * idle.getClip().duration;
-  gallop.time = Math.random();
-  let gait = 0;
-
+  const gait = gaitClips(scene, gltf.animations);
   const animate = (t: number, speed: number, dt: number): void => {
-    const v = Math.abs(speed);
-    // Standing -> a collected canter -> the full gallop.
-    const target = v > 0.8 ? Math.min(1, 0.35 + v / 18) : 0;
-    gait += (target - gait) * Math.min(1, dt * 4);
-    idle.setEffectiveWeight(1 - gait);
-    gallop.setEffectiveWeight(gait);
-    // Strides a second (the clip is one stride); played backwards when backing up.
-    gallop.timeScale = Math.min(2.6, 0.6 + v / 5) * (speed < -0.8 ? -1 : 1);
-    mixer.update(dt);
+    gait(speed, dt);
     if (shoulders) {
       shoulders.getWorldPosition(tmp);
       body.worldToLocal(tmp);
@@ -181,6 +168,106 @@ export function nazgulRigged(accent: number): VehicleModel {
     exhausts: [],
     hover: false,
     ghost: true,
+    camHeight: 3.7,
+    rear: [V(-0.2, 0.05, 0.75), V(0.2, 0.05, 0.75)],
+    animate,
+  };
+  return root;
+}
+
+/**
+ * A horse's "Idle" and "Gallop" clips, blended by speed: standing, then a collected canter,
+ * then the full gallop. Returns the per-frame update.
+ */
+function gaitClips(
+  scene: THREE.Object3D,
+  clips: THREE.AnimationClip[],
+): (speed: number, dt: number) => void {
+  const mixer = new THREE.AnimationMixer(scene);
+  const clip = (name: string) => mixer.clipAction(THREE.AnimationClip.findByName(clips, name)!);
+  const idle = clip('Idle').play();
+  const gallop = clip('Gallop').play();
+  idle.time = Math.random() * idle.getClip().duration;
+  gallop.time = Math.random();
+  let gait = 0;
+  return (speed, dt) => {
+    const v = Math.abs(speed);
+    const target = v > 0.8 ? Math.min(1, 0.35 + v / 18) : 0;
+    gait += (target - gait) * Math.min(1, dt * 4);
+    idle.setEffectiveWeight(1 - gait);
+    gallop.setEffectiveWeight(gait);
+    // Strides a second (the clip is one stride); played backwards when backing up.
+    gallop.timeScale = Math.min(2.6, 0.6 + v / 5) * (speed < -0.8 ? -1 : 1);
+    mixer.update(dt);
+  };
+}
+
+let whiteMats: Record<string, THREE.Material> | null = null;
+/** The game's materials for the White Horse's material names (tools/blender/whitehorse.py). */
+function whiteHorseMaterials(): Record<string, THREE.Material> {
+  const fabric = (c: number) => {
+    const m = DETAIL.fabric(c);
+    m.side = THREE.FrontSide;
+    return m;
+  };
+  return (whiteMats ??= {
+    coat: new THREE.MeshStandardMaterial({
+      color: 0xf3f1ec,
+      roughness: 0.48,
+      metalness: 0.04,
+      bumpMap: coatBump(),
+      bumpScale: 0.5,
+    }),
+    hair: new THREE.MeshStandardMaterial({ color: 0xf2ecdd, roughness: 0.6 }),
+    mane: ragMaterial(0xf4eee0),
+    hoof: MAT.paint(0x4d4946, 0.5, 0.15),
+    eye: MAT.paint(0x0b0b0c, 0.12, 0),
+    dark: MAT.paint(0x4a3636, 0.8, 0),
+    steel: DETAIL.steel(0xb8bcc4),
+    leather: MAT.paint(0x4a2c18, 0.6, 0.1),
+    saddle: MAT.paint(0x6b3f22, 0.55, 0.08),
+    skin: MAT.paint(0xeab995, 0.65, 0),
+    shirt: fabric(0xf7f7f4),
+    denim: fabric(0x3a5a92),
+    brown_hair: MAT.paint(0x5b3a22, 0.75, 0),
+    blonde_hair: MAT.paint(0xeccb7c, 0.5, 0.05),
+    boot: MAT.paint(0x5a3720, 0.55, 0.05),
+    sneaker: MAT.paint(0xf4f4f4, 0.6, 0),
+    lips: MAT.paint(0xc46b6b, 0.5, 0),
+  });
+}
+
+/**
+ * The White Horse from Blender: a white horse carrying a young couple, him at the reins and
+ * her behind with her arms round him, playing an "Idle" and a "Gallop" clip blended by speed.
+ */
+export function whiteHorseRigged(): VehicleModel {
+  const gltf = loaded.get('whitehorse')!;
+  const root = new THREE.Group() as VehicleModel;
+  const body = new THREE.Group();
+  const scene = cloneSkinned(gltf.scene);
+  body.add(scene);
+  const mats = whiteHorseMaterials();
+  scene.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh) return;
+    const name = (m.material as THREE.Material).name;
+    m.material = mats[name] ?? m.material;
+    m.castShadow = name !== 'mane';
+    m.receiveShadow = true;
+    // The skeleton moves the mesh well outside its rest-pose bounds.
+    m.frustumCulled = false;
+  });
+  const gait = gaitClips(scene, gltf.animations);
+  const animate = (_t: number, speed: number, dt: number): void => gait(speed, dt);
+  root.add(body);
+  animate(0, 0, 0);
+  root.userData = {
+    body,
+    wheels: [],
+    exhausts: [],
+    hover: false,
+    dust: true,
     camHeight: 3.7,
     rear: [V(-0.2, 0.05, 0.75), V(0.2, 0.05, 0.75)],
     animate,
