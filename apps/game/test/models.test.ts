@@ -49,7 +49,7 @@ describe('Blender Nazgûl (tools/blender/nazgul.py)', () => {
   });
 });
 
-describe('Blender White Horse (tools/blender/whitehorse.py)', () => {
+describe('Blender Kirk & Pam (tools/blender/whitehorse.py)', () => {
   const g = gltfJson('../src/render/models/whitehorse.glb');
 
   it('carries the two clips the game blends by speed', () => {
@@ -73,14 +73,17 @@ describe('Blender White Horse (tools/blender/whitehorse.py)', () => {
       'dark',
       'denim',
       'eye',
+      'eye_white',
       'hair',
       'hoof',
+      'iris',
       'leather',
       'lips',
       'mane',
       'saddle',
       'shirt',
       'skin',
+      'skin_pam',
       'sneaker',
       'steel',
     ];

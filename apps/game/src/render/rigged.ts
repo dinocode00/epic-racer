@@ -203,7 +203,7 @@ function gaitClips(
 }
 
 let whiteMats: Record<string, THREE.Material> | null = null;
-/** The game's materials for the White Horse's material names (tools/blender/whitehorse.py). */
+/** The game's materials for Kirk & Pam's material names (tools/blender/whitehorse.py). */
 function whiteHorseMaterials(): Record<string, THREE.Material> {
   const fabric = (c: number) => {
     const m = DETAIL.fabric(c);
@@ -226,7 +226,11 @@ function whiteHorseMaterials(): Record<string, THREE.Material> {
     steel: DETAIL.steel(0xb8bcc4),
     leather: MAT.paint(0x4a2c18, 0.6, 0.1),
     saddle: MAT.paint(0x6b3f22, 0.55, 0.08),
-    skin: MAT.paint(0xeab995, 0.65, 0),
+    // Kirk's skin, a little ruddy; Pam's, fairer.
+    skin: MAT.paint(0xe9ac8e, 0.62, 0),
+    skin_pam: MAT.paint(0xf0c3a6, 0.6, 0),
+    eye_white: MAT.paint(0xf4f2ec, 0.3, 0),
+    iris: MAT.paint(0x5f8db3, 0.25, 0),
     shirt: fabric(0xf7f7f4),
     denim: fabric(0x3a5a92),
     brown_hair: MAT.paint(0x5b3a22, 0.75, 0),
@@ -238,8 +242,8 @@ function whiteHorseMaterials(): Record<string, THREE.Material> {
 }
 
 /**
- * The White Horse from Blender: a white horse carrying a young couple, him at the reins and
- * her behind with her arms round him, playing an "Idle" and a "Gallop" clip blended by speed.
+ * Kirk & Pam from Blender: a white horse carrying the two of them, Kirk at the reins and Pam
+ * behind with her arms round him, playing an "Idle" and a "Gallop" clip blended by speed.
  */
 export function whiteHorseRigged(): VehicleModel {
   const gltf = loaded.get('whitehorse')!;

@@ -1,13 +1,15 @@
-"""The White Horse: a white horse carrying a young couple, built, rigged and animated in Blender.
+"""Kirk & Pam: a white horse carrying the two of them, built, rigged and animated in Blender.
 
-Run headless:  python tools/blender/whitehorse.py -- OUT.glb [--preview DIR]
+Run headless:  python tools/blender/whitehorse.py -- OUT.glb [--preview DIR [--faces]]
 (needs `pip install bpy`; see tools/blender/README.md)
 
 The horse is the Nazgûl's (tools/blender/nazgul.py) in a white coat with a cream mane and tail,
-under a long brown leather saddle with room for two. On it sit a young man and woman in
-white T-shirts and blue jeans: he holds the reins, with short brown hair; she sits behind him
-with her arms round his waist and her cheek on his shoulder, her long blonde hair down her back
-(it streams out behind her at a gallop).
+under a long brown leather saddle with room for two. Kirk sits up front holding the reins:
+short brown hair, a broad, round face and a big smile. Pam sits behind him with her arms round
+his waist and her chin on his right shoulder, her head by his: blonde hair parted in the middle
+and swept back off her face, long down her back (it streams out behind her at a gallop), a
+slimmer face and a gentle smile. Both have blue eyes and wear white T-shirts and blue jeans.
+Their faces follow a photo of them. Pam's face is seen from the horse's right and from ahead.
 
 Two keyframed clips, "Idle" and "Gallop", which the game blends by speed.
 
@@ -49,7 +51,10 @@ MAT = {
         "steel": (0.62, 0.64, 0.68),
         "leather": (0.3, 0.18, 0.1),
         "saddle": (0.36, 0.2, 0.1),
-        "skin": (0.9, 0.68, 0.55),
+        "skin": (0.92, 0.66, 0.55),
+        "skin_pam": (0.93, 0.74, 0.62),
+        "eye_white": (0.95, 0.95, 0.93),
+        "iris": (0.35, 0.52, 0.66),
         "shirt": (0.97, 0.97, 0.96),
         "denim": (0.2, 0.3, 0.52),
         "brown_hair": (0.3, 0.18, 0.1),
@@ -106,7 +111,7 @@ bone("saddle", (0, -0.05, 1.84), (0, 0.2, 1.84), "body")
 # ---- the riders. He sits up front; she sits behind, leaning into his back.
 M_HIP = V((0, 0.15, 1.95))
 M_SPINE = [M_HIP, V((0, 0.17, 2.15)), V((0, 0.19, 2.33)), V((0, 0.2, 2.47))]
-M_HEAD = V((0, 0.215, 2.665))  # centre of the skull
+M_HEAD = V((0, 0.215, 2.625))  # centre of the skull
 chain(["m_hips", "m_spine", "m_chest"], M_SPINE, "saddle")
 bone("m_head", (0, 0.2, 2.49), (0, 0.22, 2.8), "m_chest")
 M_ARM = {}
@@ -115,25 +120,27 @@ for side, s in SIDES:
     chain([f"m_upperarm.{side}", f"m_forearm.{side}"], M_ARM[side], "m_chest")
 
 W_HIP = V((0, -0.2, 1.94))
-W_SPINE = [W_HIP, V((0, -0.15, 2.1)), V((0, -0.075, 2.25)), V((0, -0.02, 2.34))]
-W_HEAD = V((0.06, 0.012, 2.47))  # her cheek on his right shoulder blade
+# Her shoulders turn a little to the right, so her head comes out beside his right shoulder
+# (her face to be seen from that side), leaning in towards his.
+W_SPINE = [W_HIP, V((0.01, -0.15, 2.1)), V((0.035, -0.075, 2.25)), V((0.075, -0.01, 2.37))]
+W_HEAD = V((0.175, 0.05, 2.55))  # her chin on his shoulder, her head by his
 chain(["w_hips", "w_spine", "w_chest"], W_SPINE, "saddle")
-bone("w_head", (0.02, -0.01, 2.37), W_HEAD + V((0.0, 0.0, 0.14)), "w_chest")
+bone("w_head", (0.1, -0.0, 2.4), W_HEAD + V((-0.02, 0.0, 0.14)), "w_chest")
 # Her hair falls from the back of her head down her back (her back leans forward, so it faces
 # up and back): the curve it hangs along, and two bones that swing it.
 BACK_N = V((0, -0.88, 0.47)).normalized()
 HAIR = [
-    W_HEAD + V((-0.06, -0.03, 0.05)),
-    V((-0.03, -0.1, 2.44)),
-    V((-0.01, -0.18, 2.33)),
-    V((0.0, -0.25, 2.2)),
-    V((0.0, -0.3, 2.07)),
+    W_HEAD + V((-0.06, -0.07, 0.03)),
+    V((0.08, -0.12, 2.47)),
+    V((0.05, -0.2, 2.32)),
+    V((0.035, -0.26, 2.2)),
+    V((0.02, -0.31, 2.07)),
 ]
 bone("w_hair1", HAIR[1], HAIR[3], "w_head")
 bone("w_hair2", HAIR[3], HAIR[4] + V((0, -0.03, -0.05)), "w_hair1")
 W_ARM = {}
 for side, s in SIDES:
-    W_ARM[side] = [V((s * 0.18, -0.06, 2.29)), V((s * 0.26, 0.1, 2.14)), V((s * 0.045, 0.285, 2.07 + 0.015 * s))]
+    W_ARM[side] = [V((s * 0.18 + 0.04, -0.06, 2.29)), V((s * 0.26, 0.1, 2.14)), V((s * 0.045, 0.285, 2.07 + 0.015 * s))]
 
 # Mane: one flap bone per neck bone, from the crest down the right side of the neck.
 neck_pts = NECK + [(0, 1.62, 2.44), (0, 1.86, 2.20), (0, 1.98, 2.02)]
@@ -287,15 +294,16 @@ def along(a_bone, b_bone, p0, p1, power=1.0):
     return weigh
 
 
-def cap(bm, centre, radii, keep, segs=24, rough=0.0):
-    """An ellipsoid shell trimmed to the vertices where keep(local point) holds (hair caps)."""
+def cap(bm, centre, radii, margin, segs=24, rough=0.0):
+    """A hair cap: an ellipsoid shell where margin(local point) > 0, sunk into the head elsewhere,
+    easing in over a centimetre so the hairline is a smooth edge rather than a cut one."""
     verts = kit.ellipsoid(bm, (0, 0, 0), radii, segs=segs)
-    gone = [v for v in verts if not keep(v.co)]
     for v in verts:
-        if rough and v not in gone:
+        k = smooth(margin(v.co) / 0.02 + 0.5)
+        v.co *= 0.86 + 0.14 * k
+        if rough and k > 0.5:
             v.co += v.co.normalized() * rough * rnd.random()
         v.co += V(centre)
-    bmesh.ops.delete(bm, geom=gone, context="VERTS")
 
 
 # ---- hooves
@@ -475,30 +483,95 @@ def torso(bm, spine, rings):
     kit.tube(bm, spine, rings, segs=20, around=24, up=(0, 1, 0))
 
 
-def head_parts(M, female):
-    """Face and skull in the head's own frame (centre at the origin, facing +y, z up)."""
+def surf(radii, centre, x, z, out=0.0):
+    """How far forward (y) an ellipsoid's front is at (x, z), plus `out`."""
+    rx_, ry_, rz_ = radii
+    k = 1 - ((x - centre[0]) / rx_) ** 2 - ((z - centre[2]) / rz_) ** 2
+    return centre[1] + ry_ * math.sqrt(max(0.0, k)) + out
+
+
+def arc(bm, xs, f_z, f_y, w, h):
+    """A thin feature (brow, lip, teeth) along the face: points at x, z = f_z(x), y = f_y(x, z)."""
+    pts = [V((x, f_y(x, f_z(x)), f_z(x))) for x in xs]
+    kit.tube(bm, pts, [dict(t=0, w=w * 0.6, h=h), dict(t=0.5, w=w, h=h), dict(t=1, w=w * 0.6, h=h)], segs=12, around=8, up=(0, 1, 0))
+
+
+def lin(a, b, n):
+    return [a + (b - a) * i / (n - 1) for i in range(n)]
+
+
+def face(M, who):
+    """Kirk's or Pam's face, in the head's own frame (skull centre at the origin, facing +y, z
+    up), after their photo: his broad, round face and big smile, her slimmer face, high
+    cheekbones and gentle closed-mouth smile, both with blue eyes. Returns material -> bmesh."""
+    kirk = who == "kirk"
     out = {}
+    skull = (0.088, 0.1, 0.104) if kirk else (0.08, 0.095, 0.104)
+    jaw_c, jaw_r = ((0, 0.03, -0.055), (0.074, 0.07, 0.056)) if kirk else ((0, 0.035, -0.058), (0.056, 0.058, 0.05))
     bm = bmesh.new()
-    kit.ellipsoid(bm, (0, 0, 0), (0.083, 0.098, 0.108), segs=24)
-    kit.ellipsoid(bm, (0, 0.035, -0.06), (0.062, 0.06, 0.05), segs=16)  # jaw and chin
-    kit.cone(bm, (0, 0.085, 0.0), (0, 0.118, -0.022), 0.017, 0.006, segs=8)  # nose
+    kit.ellipsoid(bm, (0, 0, 0), skull, segs=28)
+    kit.ellipsoid(bm, jaw_c, jaw_r, segs=20)
+    if kirk:
+        for s in (-1, 1):
+            kit.ellipsoid(bm, (s * 0.045, 0.072, -0.024), (0.028, 0.024, 0.024), segs=14)  # smiling cheeks
+            kit.ellipsoid(bm, (s * 0.012, 0.098, -0.017), (0.011, 0.011, 0.009), segs=8)  # nostril wings
+            kit.ellipsoid(bm, (s * 0.034, 0.088, 0.028), (0.016, 0.009, 0.0065), segs=10)  # smiling upper lids
+        kit.ellipsoid(bm, (0, 0.101, -0.006), (0.017, 0.02, 0.019), segs=12)  # round nose
+    else:
+        kit.ellipsoid(bm, (0, 0.062, -0.088), (0.024, 0.022, 0.02), segs=12)  # chin
+        for s in (-1, 1):
+            kit.ellipsoid(bm, (s * 0.046, 0.064, -0.008), (0.027, 0.026, 0.022), segs=12)  # cheekbones
+            kit.ellipsoid(bm, (s * 0.032, 0.083, 0.03), (0.015, 0.008, 0.005), segs=10)  # upper lids
+        kit.cone(bm, (0, 0.086, 0.012), (0, 0.11, -0.014), 0.013, 0.006, segs=10)  # slim nose
+        kit.ellipsoid(bm, (0, 0.104, -0.014), (0.011, 0.009, 0.009), segs=10)
     for s in (-1, 1):
-        kit.ellipsoid(bm, (s * 0.083, -0.005, 0.0), (0.014, 0.026, 0.036), segs=10)  # ears
-    bm.transform(M)
-    out["skin"] = bm
-    bm = bmesh.new()
+        kit.ellipsoid(bm, (s * skull[0], -0.005, -0.002), (0.013, 0.024, 0.035) if kirk else (0.012, 0.022, 0.032), segs=10)  # ears
+    out["skin" if kirk else "skin_pam"] = bm
+
+    ex, ez = (0.034, 0.02) if kirk else (0.032, 0.022)
+    front = surf(skull, (0, 0, 0), ex, ez)
+    whites, iris, pupil = bmesh.new(), bmesh.new(), bmesh.new()
     for s in (-1, 1):
-        if female:  # eyes closed, content
-            kit.ellipsoid(bm, (s * 0.033, 0.09, 0.022), (0.014, 0.006, 0.003), segs=8)
-        else:
-            kit.ellipsoid(bm, (s * 0.032, 0.088, 0.024), (0.011, 0.008, 0.011), segs=8)
-    bm.transform(M)
-    out["eye"] = bm
-    bm = bmesh.new()
-    kit.ellipsoid(bm, (0, 0.093, -0.048), (0.022, 0.008, 0.007 if not female else 0.009), segs=10)
-    bm.transform(M)
-    out["lips"] = bm
+        kit.ellipsoid(whites, (s * ex, front - 0.004, ez), (0.013, 0.008, 0.0075 if kirk else 0.0085), segs=12)
+        kit.ellipsoid(iris, (s * ex, front + 0.0028, ez), (0.0062, 0.0025, 0.006), segs=10)
+        kit.ellipsoid(pupil, (s * ex, front + 0.0048, ez), (0.0028, 0.0012, 0.0028), segs=8)
+    out["eye_white"], out["iris"], out["eye"] = whites, iris, pupil
+
+    brow = bmesh.new()
+    for s in (-1, 1):
+        arc(
+            brow,
+            [s * x for x in lin(0.016, 0.054, 6)],
+            lambda x: (0.05 if kirk else 0.053) - 6 * (abs(x) - 0.03) ** 2,
+            lambda x, z: surf(skull, (0, 0, 0), x, z, 0.001),
+            0.0055 if kirk else 0.0035,
+            0.003,
+        )
+    out["brown_hair"] = brow
+
+    mouth_y = lambda x, z: surf(jaw_r, jaw_c, x, z, -0.0015)  # noqa: E731
+    lips = bmesh.new()
+    if kirk:  # a big grin, teeth showing
+        arc(whites, lin(-0.028, 0.028, 9), lambda x: -0.046 + 10 * x * x, mouth_y, 0.0075, 0.004)  # teeth
+        arc(lips, lin(-0.031, 0.031, 9), lambda x: -0.037 + 9 * x * x, mouth_y, 0.003, 0.004)
+        arc(lips, lin(-0.029, 0.029, 9), lambda x: -0.056 + 13 * x * x, mouth_y, 0.0035, 0.004)
+    else:  # a gentle, closed-mouth smile
+        arc(lips, lin(-0.024, 0.024, 9), lambda x: -0.047 + 9 * x * x, mouth_y, 0.004, 0.004)
+        arc(lips, lin(-0.014, 0.014, 7), lambda x: -0.054 + 6 * x * x, mouth_y, 0.0035, 0.004)
+    out["lips"] = lips
+    for b in out.values():
+        b.transform(M)
     return out
+
+
+def hairline(y, front_z, side_z, nape_z):
+    """The lowest the hair reaches at depth y: high over the forehead, lower at the temples,
+    down to the nape at the back."""
+    if y >= 0.06:
+        return front_z
+    if y >= -0.02:
+        return side_z + (front_z - side_z) * (y + 0.02) / 0.08
+    return nape_z + (side_z - nape_z) * max(0.0, (y + 0.11) / 0.09)
 
 
 # ---- him
@@ -520,7 +593,7 @@ for side, s in SIDES:
 part("M_Shirt", bm, "shirt", near("m_hips", "m_spine", "m_chest", "m_upperarm.L", "m_upperarm.R", power=4.0))
 
 bm = bmesh.new()  # neck and arms
-kit.tube(bm, [M_SPINE[3] - V((0, 0, 0.04)), M_HEAD + V((0, -0.01, -0.06))], [dict(t=0, w=0.058, h=0.056), dict(t=1, w=0.05, h=0.05)], segs=6, around=12)
+kit.tube(bm, [M_SPINE[3] - V((0, 0, 0.04)), M_HEAD + V((0, -0.01, -0.05))], [dict(t=0, w=0.068, h=0.064), dict(t=1, w=0.062, h=0.058)], segs=6, around=12)
 part("M_Neck", bm, "skin", near("m_chest", "m_head", power=3.0))
 for side, s in SIDES:
     bm = bmesh.new()
@@ -529,25 +602,15 @@ for side, s in SIDES:
     kit.ellipsoid(bm, hd, (0.036, 0.044, 0.034), segs=12)  # fist round the reins
     part(f"M_Arm.{side}", bm, "skin", near(f"m_upperarm.{side}", f"m_forearm.{side}", power=5.0))
 
-MH = Matrix.Translation(M_HEAD)
-for mat, b in head_parts(MH, female=False).items():
-    part(f"M_Face_{mat}", b, mat, rigid("m_head"), uv=mat == "skin")
-bm = bmesh.new()  # brows
-for s in (-1, 1):
-    kit.box(bm, M_HEAD + V((s * 0.033, 0.094, 0.05)), (0.034, 0.01, 0.009), Matrix.Rotation(-s * 0.12, 4, "Y"))
-part("M_Brows", bm, "brown_hair", rigid("m_head"), smooth_shade=False, uv=False)
+MH = Matrix.Translation(M_HEAD) @ Matrix.Scale(1.07, 4)
+for mat, b in face(MH, "kirk").items():
+    part(f"Kirk_{mat}", b, mat, rigid("m_head"), uv=mat == "skin")
 bm = bmesh.new()  # short brown hair: a close cap, a hairline over the forehead, the nape at the back
-
-
-def m_keep(p):
-    return p.z > -0.035 + 1.0 * p.y - 0.4 * max(0.0, -p.y)
-
-
-cap(bm, (0, -0.008, 0.012), (0.092, 0.108, 0.112), m_keep, segs=28, rough=0.006)
+cap(bm, (0, -0.006, 0.01), (0.094, 0.108, 0.11), lambda p: p.z - hairline(p.y, 0.068, 0.02, -0.06), segs=56, rough=0.004)
 for k in range(9):  # a few tufts on top, combed forward
     a = k / 9 * TAU
-    root = M_HEAD + V((0.045 * math.cos(a), 0.03 * math.sin(a) - 0.01, 0.105))
-    kit.cone(bm, root - M_HEAD, root - M_HEAD + V((0.0, 0.035, 0.012)), 0.02, 0.004, segs=6)
+    root = V((0.045 * math.cos(a), 0.03 * math.sin(a) - 0.01, 0.103))
+    kit.cone(bm, root, root + V((0.0, 0.03, 0.01)), 0.018, 0.004, segs=6)
 bm.transform(MH)
 part("M_Hair", bm, "brown_hair", rigid("m_head"), uv=False)
 
@@ -597,33 +660,32 @@ for side, s in SIDES:
 part("W_Shirt", bm, "shirt", near("w_hips", "w_spine", "w_chest", power=4.0))
 
 bm = bmesh.new()
-kit.tube(bm, [W_SPINE[3] - V((0, 0.02, 0.03)), W_HEAD + V((-0.03, -0.01, -0.07))], [dict(t=0, w=0.048, h=0.046), dict(t=1, w=0.042, h=0.042)], segs=6, around=12)
-part("W_Neck", bm, "skin", near("w_chest", "w_head", power=3.0))
+kit.tube(bm, [W_SPINE[3] - V((0, 0.02, 0.03)), W_HEAD + V((-0.04, -0.03, -0.06))], [dict(t=0, w=0.048, h=0.046), dict(t=1, w=0.042, h=0.042)], segs=6, around=12)
+part("W_Neck", bm, "skin_pam", near("w_chest", "w_head", power=3.0))
 for side, s in SIDES:
     # Her arms round his waist: the shoulder end follows her, the hands follow him.
     bm = bmesh.new()
     sh, el, hd = W_ARM[side]
     arm_tube(bm, [sh.lerp(el, 0.3), el, hd - (hd - el).normalized() * 0.035], 0.045, 0.038, 0.03)
     kit.ellipsoid(bm, hd + V((0, 0.005, 0)), (0.05, 0.04, 0.022), segs=12)  # hand, flat on his front
-    part(f"W_Arm.{side}", bm, "skin", along("w_chest", "m_spine", sh, hd, power=1.4))
+    part(f"W_Arm.{side}", bm, "skin_pam", along("w_chest", "m_spine", sh, hd, power=1.4))
 
-# Head: turned to her right, the left cheek on his back, tipped a little into him.
-WH = Matrix.Translation(W_HEAD) @ Matrix.Rotation(-1.3, 4, "Z") @ Matrix.Rotation(0.12, 4, "Y") @ Matrix.Rotation(-0.1, 4, "X") @ Matrix.Scale(0.95, 4)
-for mat, b in head_parts(WH, female=True).items():
-    part(f"W_Face_{mat}", b, mat, rigid("w_head"), uv=mat == "skin")
+# Head: beside his right shoulder, looking ahead and to the right, tipped in towards him.
+WH = Matrix.Translation(W_HEAD) @ Matrix.Rotation(-0.7, 4, "Z") @ Matrix.Rotation(-0.22, 4, "Y") @ Matrix.Scale(1.02, 4)
+for mat, b in face(WH, "pam").items():
+    part(f"Pam_{mat}", b, mat, rigid("w_head"), uv=mat == "skin_pam")
+# Hair parted in the middle and swept back off her face, behind the ears: two halves, a hair
+# apart at the parting.
 bm = bmesh.new()
 for s in (-1, 1):
-    kit.box(bm, (s * 0.033, 0.093, 0.045), (0.03, 0.008, 0.006), Matrix.Rotation(-s * 0.18, 4, "Y"))
-bm.transform(WH)
-part("W_Brows", bm, "blonde_hair", rigid("w_head"), smooth_shade=False, uv=False)
-bm = bmesh.new()  # skull cap with a side parting, down to the jaw at the sides
-
-
-def w_keep(p):
-    return p.z > -0.06 + 0.9 * p.y - 0.8 * max(0.0, -p.y)
-
-
-cap(bm, (0, -0.01, 0.01), (0.096, 0.112, 0.118), w_keep, segs=30, rough=0.004)
+    cap(
+        bm,
+        (s * 0.003, -0.008, 0.008),
+        (0.092, 0.107, 0.114),
+        lambda p, s=s: min(s * p.x + 0.004, p.z - hairline(p.y, 0.074, 0.0, -0.085)),
+        segs=40,
+        rough=0.002,
+    )
 bm.transform(WH)
 part("W_HairCap", bm, "blonde_hair", rigid("w_head"), uv=False)
 
@@ -643,19 +705,6 @@ for k in range(11):
     pts[-1] = pts[-1] + V(((rnd.random() - 0.5) * 0.04, -0.02 * rnd.random(), -0.04 * rnd.random()))
     kit.tube(bm, pts[1:], [dict(t=0, w=0.018, h=0.01), dict(t=0.8, w=0.015, h=0.009), dict(t=1, w=0.003, h=0.003)], segs=16, around=6, up=BACK_N)
 part("W_Hair", bm, "blonde_hair", near("w_head", "w_hair1", "w_hair2", power=3.0), uv=False)
-bm = bmesh.new()
-for k, x in enumerate((0.13, 0.11)):  # locks falling past her cheek, on the side away from him
-    top = W_HEAD + V((0.0, -0.05 - 0.02 * k, 0.04))
-    kit.tube(
-        bm,
-        [top, top + V((x * 0.5, -0.04, -0.08)), top + V((x * 0.7, -0.06, -0.2))],
-        [dict(t=0, w=0.03, h=0.012), dict(t=1, w=0.006, h=0.004)],
-        segs=10,
-        around=6,
-        up=(1, 0, 0),
-    )
-part("W_Locks", bm, "blonde_hair", rigid("w_head"), uv=False)
-
 bm = bmesh.new()  # jeans
 kit.ellipsoid(bm, W_HIP + V((0, -0.015, -0.02)), (0.17, 0.135, 0.095), segs=20)
 for side, s in SIDES:
@@ -981,19 +1030,27 @@ if PREVIEW:
         "rear": ((-7, -8, 4.2), (72, 0, -41), 4.6),
         "riders": ((-6, 3.2, 3.8), (72, 0, -118), 1.6),
         "riders-rear": ((5.0, -5.5, 4.2), (68, 0, 42), 1.6),
+        "faces-right": ((4.0, 0.9, 2.75), (0, 0, 0), 0.75),
+        "faces-front": ((1.6, 4.0, 2.9), (0, 0, 0), 0.75),
+        "faces-rear-right": ((3.0, -3.6, 3.6), (0, 0, 0), 0.9),
     }
+    AIM = {"riders": V((0, 0.05, 2.25)), "faces": V((0.07, 0.12, 2.56))}
 
     def shot(name, P, view="side"):
         apply(P)
         loc, rot, scale = VIEWS[view]
         cam.location, cam.rotation_euler, cam_data.ortho_scale = loc, tuple(math.radians(a) for a in rot), scale
-        if view.startswith("riders"):  # aim at the couple
-            target = V((0, 0.05, 2.25))
+        target = next((v for k, v in AIM.items() if view.startswith(k)), None)
+        if target:  # aim at the couple, or their faces
             d = (target - V(loc)).normalized()
             cam.rotation_euler = d.to_track_quat("-Z", "Y").to_euler()
         scene.render.filepath = os.path.join(PREVIEW, name + ".png")
         bpy.ops.render.render(write_still=True)
 
+    for v in ("faces-right", "faces-front", "faces-rear-right"):
+        shot(v, Pose(), v)
+    if "--faces" in argv:  # just the faces, to work on them
+        sys.exit(0)
     shot("rest", Pose())
     shot("rest-front", Pose(), "front")
     shot("rest-rear", Pose(), "rear")

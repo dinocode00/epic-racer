@@ -33,7 +33,7 @@ const BURST_COLORS = [
   new THREE.Color(0.8, 0.06, 0.85),
   new THREE.Color(0.9, 0.55, 1.2),
 ];
-/** How a ride's burst special looks: Rose's purple Spark Burst, the White Horse's Love Burst. */
+/** How a ride's burst special looks: Rose's purple Spark Burst, Kirk & Pam's Love Burst. */
 interface BurstLook {
   sparks: THREE.Color[];
   wave: number;

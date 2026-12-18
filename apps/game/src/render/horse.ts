@@ -436,7 +436,7 @@ export function buildHorse(o: HorseOpts): Horse {
 }
 
 /**
- * The White Horse as the code builds it: only used if the Blender model (with its riders,
+ * Kirk & Pam's horse as the code builds it: only used if the Blender model (with its riders,
  * tools/blender/whitehorse.py) failed to load.
  */
 export function whiteHorse(): VehicleModel {

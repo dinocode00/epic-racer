@@ -259,7 +259,7 @@ describe('items', () => {
     expect(r!.speed).toBeGreaterThan(far!.speed);
   });
 
-  it("the White Horse's Love Burst works like the Spark Burst", () => {
+  it("Kirk & Pam's Love Burst works like the Spark Burst", () => {
     const race = setup(
       ['whitehorse', 'bat'],
       [
