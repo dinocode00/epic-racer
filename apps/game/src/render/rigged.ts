@@ -3,6 +3,7 @@ import { type GLTF, GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { ragMaterial } from './horse.ts';
 import { coatBump } from './textures.ts';
+import { KIRK_SKIN, PAM_SKIN, riderFace } from './riderFaces.ts';
 import { DETAIL, MAT, type VehicleModel } from './modelKit.ts';
 import batmobileGlb from './models/batmobile.glb?url';
 import catGlb from './models/cat.glb?url';
@@ -226,18 +227,17 @@ function whiteHorseMaterials(): Record<string, THREE.Material> {
     steel: DETAIL.steel(0xb8bcc4),
     leather: MAT.paint(0x4a2c18, 0.6, 0.1),
     saddle: MAT.paint(0x6b3f22, 0.55, 0.08),
-    // Kirk's skin, a little ruddy; Pam's, fairer.
-    skin: MAT.paint(0xe9ac8e, 0.62, 0),
-    skin_pam: MAT.paint(0xf0c3a6, 0.6, 0),
-    eye_white: MAT.paint(0xf4f2ec, 0.3, 0),
-    iris: MAT.paint(0x5f8db3, 0.25, 0),
+    // Kirk's skin, a little ruddy; Pam's, fairer. Their faces are painted (riderFaces.ts).
+    skin: MAT.paint(KIRK_SKIN, 0.6, 0),
+    skin_pam: MAT.paint(PAM_SKIN, 0.6, 0),
+    face_kirk: new THREE.MeshStandardMaterial({ map: riderFace('kirk'), roughness: 0.6 }),
+    face_pam: new THREE.MeshStandardMaterial({ map: riderFace('pam'), roughness: 0.6 }),
     shirt: fabric(0xf7f7f4),
     denim: fabric(0x3a5a92),
     brown_hair: MAT.paint(0x5b3a22, 0.75, 0),
     blonde_hair: MAT.paint(0xeccb7c, 0.5, 0.05),
     boot: MAT.paint(0x5a3720, 0.55, 0.05),
     sneaker: MAT.paint(0xf4f4f4, 0.6, 0),
-    lips: MAT.paint(0xc46b6b, 0.5, 0),
   });
 }
 

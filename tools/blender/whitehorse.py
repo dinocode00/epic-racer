@@ -53,15 +53,14 @@ MAT = {
         "saddle": (0.36, 0.2, 0.1),
         "skin": (0.92, 0.66, 0.55),
         "skin_pam": (0.93, 0.74, 0.62),
-        "eye_white": (0.95, 0.95, 0.93),
-        "iris": (0.35, 0.52, 0.66),
+        "face_kirk": (0.92, 0.66, 0.55),
+        "face_pam": (0.93, 0.74, 0.62),
         "shirt": (0.97, 0.97, 0.96),
         "denim": (0.2, 0.3, 0.52),
         "brown_hair": (0.3, 0.18, 0.1),
         "blonde_hair": (0.92, 0.78, 0.45),
         "boot": (0.28, 0.17, 0.1),
         "sneaker": (0.95, 0.95, 0.95),
-        "lips": (0.75, 0.38, 0.38),
     }.items()
 }
 
@@ -111,7 +110,7 @@ bone("saddle", (0, -0.05, 1.84), (0, 0.2, 1.84), "body")
 # ---- the riders. He sits up front; she sits behind, leaning into his back.
 M_HIP = V((0, 0.15, 1.95))
 M_SPINE = [M_HIP, V((0, 0.17, 2.15)), V((0, 0.19, 2.33)), V((0, 0.2, 2.47))]
-M_HEAD = V((0, 0.215, 2.625))  # centre of the skull
+M_HEAD = V((0, 0.215, 2.65))  # centre of the skull
 chain(["m_hips", "m_spine", "m_chest"], M_SPINE, "saddle")
 bone("m_head", (0, 0.2, 2.49), (0, 0.22, 2.8), "m_chest")
 M_ARM = {}
@@ -123,7 +122,7 @@ W_HIP = V((0, -0.2, 1.94))
 # Her shoulders turn a little to the right, so her head comes out beside his right shoulder
 # (her face to be seen from that side), leaning in towards his.
 W_SPINE = [W_HIP, V((0.01, -0.15, 2.1)), V((0.035, -0.075, 2.25)), V((0.075, -0.01, 2.37))]
-W_HEAD = V((0.175, 0.05, 2.55))  # her chin on his shoulder, her head by his
+W_HEAD = V((0.22, 0.05, 2.57))  # her chin on his shoulder, her head by his
 chain(["w_hips", "w_spine", "w_chest"], W_SPINE, "saddle")
 bone("w_head", (0.1, -0.0, 2.4), W_HEAD + V((-0.02, 0.0, 0.14)), "w_chest")
 # Her hair falls from the back of her head down her back (her back leans forward, so it faces
@@ -483,82 +482,39 @@ def torso(bm, spine, rings):
     kit.tube(bm, spine, rings, segs=20, around=24, up=(0, 1, 0))
 
 
-def surf(radii, centre, x, z, out=0.0):
-    """How far forward (y) an ellipsoid's front is at (x, z), plus `out`."""
-    rx_, ry_, rz_ = radii
-    k = 1 - ((x - centre[0]) / rx_) ** 2 - ((z - centre[2]) / rz_) ** 2
-    return centre[1] + ry_ * math.sqrt(max(0.0, k)) + out
-
-
-def arc(bm, xs, f_z, f_y, w, h):
-    """A thin feature (brow, lip, teeth) along the face: points at x, z = f_z(x), y = f_y(x, z)."""
-    pts = [V((x, f_y(x, f_z(x)), f_z(x))) for x in xs]
-    kit.tube(bm, pts, [dict(t=0, w=w * 0.6, h=h), dict(t=0.5, w=w, h=h), dict(t=1, w=w * 0.6, h=h)], segs=12, around=8, up=(0, 1, 0))
-
-
-def lin(a, b, n):
-    return [a + (b - a) * i / (n - 1) for i in range(n)]
-
-
 def face(M, who):
-    """Kirk's or Pam's face, in the head's own frame (skull centre at the origin, facing +y, z
-    up), after their photo: his broad, round face and big smile, her slimmer face, high
-    cheekbones and gentle closed-mouth smile, both with blue eyes. Returns material -> bmesh."""
+    """Kirk's or Pam's head, cartoon style, in the head's own frame (skull centre at the origin,
+    facing +y, z up): one smooth, rounded head (his round and full, hers an oval with a softly
+    pointed chin), a button nose and ears. The eyes, brows, mouth and rosy cheeks are painted on
+    by the game (render/riderFaces.ts), on the head's front: u = 0.5 + x / 0.2, v = 0.5 + z / 0.2
+    (the back of the head maps to the texture's blank edge). Returns material -> bmesh."""
     kirk = who == "kirk"
     out = {}
-    skull = (0.088, 0.1, 0.104) if kirk else (0.08, 0.095, 0.104)
-    jaw_c, jaw_r = ((0, 0.03, -0.055), (0.074, 0.07, 0.056)) if kirk else ((0, 0.035, -0.058), (0.056, 0.058, 0.05))
     bm = bmesh.new()
-    kit.ellipsoid(bm, (0, 0, 0), skull, segs=28)
-    kit.ellipsoid(bm, jaw_c, jaw_r, segs=20)
+    for v in kit.ellipsoid(bm, (0, 0, 0), (1, 1, 1), segs=40):
+        x, y, z = v.co
+        if kirk:  # round and full, widest at the cheeks
+            w = 0.092 * (1 + 0.06 * math.exp(-(((z + 0.3) / 0.45) ** 2)))
+            v.co = V((x * w, y * 0.1, z * 0.104))
+        else:  # an oval, narrowing to a softly pointed chin
+            w = 0.084 * (1 - 0.16 * max(0.0, -z) ** 2)
+            v.co = V((x * w, y * (0.095 + 0.006 * max(0.0, -z)), z * 0.108))
+    layer = bm.loops.layers.uv.verify()
+    for f in bm.faces:
+        for loop in f.loops:
+            c = loop.vert.co
+            u = 0.5 + c.x / 0.2 if c.y > 0.01 else (0.0 if c.x < 0 else 1.0)
+            loop[layer].uv = (u, 0.5 + c.z / 0.2)
+    out["face_kirk" if kirk else "face_pam"] = bm
+    bm = bmesh.new()
     if kirk:
-        for s in (-1, 1):
-            kit.ellipsoid(bm, (s * 0.045, 0.072, -0.024), (0.028, 0.024, 0.024), segs=14)  # smiling cheeks
-            kit.ellipsoid(bm, (s * 0.012, 0.098, -0.017), (0.011, 0.011, 0.009), segs=8)  # nostril wings
-            kit.ellipsoid(bm, (s * 0.034, 0.088, 0.028), (0.016, 0.009, 0.0065), segs=10)  # smiling upper lids
-        kit.ellipsoid(bm, (0, 0.101, -0.006), (0.017, 0.02, 0.019), segs=12)  # round nose
+        kit.ellipsoid(bm, (0, 0.096, -0.012), (0.02, 0.017, 0.017), segs=14)  # round button nose
     else:
-        kit.ellipsoid(bm, (0, 0.062, -0.088), (0.024, 0.022, 0.02), segs=12)  # chin
-        for s in (-1, 1):
-            kit.ellipsoid(bm, (s * 0.046, 0.064, -0.008), (0.027, 0.026, 0.022), segs=12)  # cheekbones
-            kit.ellipsoid(bm, (s * 0.032, 0.083, 0.03), (0.015, 0.008, 0.005), segs=10)  # upper lids
-        kit.cone(bm, (0, 0.086, 0.012), (0, 0.11, -0.014), 0.013, 0.006, segs=10)  # slim nose
-        kit.ellipsoid(bm, (0, 0.104, -0.014), (0.011, 0.009, 0.009), segs=10)
+        kit.ellipsoid(bm, (0, 0.09, -0.006), (0.012, 0.014, 0.012), segs=14)  # small, a little turned up
     for s in (-1, 1):
-        kit.ellipsoid(bm, (s * skull[0], -0.005, -0.002), (0.013, 0.024, 0.035) if kirk else (0.012, 0.022, 0.032), segs=10)  # ears
+        ex = 0.091 if kirk else 0.078
+        kit.ellipsoid(bm, (s * ex, -0.006, -0.006), (0.011, 0.017, 0.024) if kirk else (0.008, 0.014, 0.019), segs=12)
     out["skin" if kirk else "skin_pam"] = bm
-
-    ex, ez = (0.034, 0.02) if kirk else (0.032, 0.022)
-    front = surf(skull, (0, 0, 0), ex, ez)
-    whites, iris, pupil = bmesh.new(), bmesh.new(), bmesh.new()
-    for s in (-1, 1):
-        kit.ellipsoid(whites, (s * ex, front - 0.004, ez), (0.013, 0.008, 0.0075 if kirk else 0.0085), segs=12)
-        kit.ellipsoid(iris, (s * ex, front + 0.0028, ez), (0.0062, 0.0025, 0.006), segs=10)
-        kit.ellipsoid(pupil, (s * ex, front + 0.0048, ez), (0.0028, 0.0012, 0.0028), segs=8)
-    out["eye_white"], out["iris"], out["eye"] = whites, iris, pupil
-
-    brow = bmesh.new()
-    for s in (-1, 1):
-        arc(
-            brow,
-            [s * x for x in lin(0.016, 0.054, 6)],
-            lambda x: (0.05 if kirk else 0.053) - 6 * (abs(x) - 0.03) ** 2,
-            lambda x, z: surf(skull, (0, 0, 0), x, z, 0.001),
-            0.0055 if kirk else 0.0035,
-            0.003,
-        )
-    out["brown_hair"] = brow
-
-    mouth_y = lambda x, z: surf(jaw_r, jaw_c, x, z, -0.0015)  # noqa: E731
-    lips = bmesh.new()
-    if kirk:  # a big grin, teeth showing
-        arc(whites, lin(-0.028, 0.028, 9), lambda x: -0.046 + 10 * x * x, mouth_y, 0.0075, 0.004)  # teeth
-        arc(lips, lin(-0.031, 0.031, 9), lambda x: -0.037 + 9 * x * x, mouth_y, 0.003, 0.004)
-        arc(lips, lin(-0.029, 0.029, 9), lambda x: -0.056 + 13 * x * x, mouth_y, 0.0035, 0.004)
-    else:  # a gentle, closed-mouth smile
-        arc(lips, lin(-0.024, 0.024, 9), lambda x: -0.047 + 9 * x * x, mouth_y, 0.004, 0.004)
-        arc(lips, lin(-0.014, 0.014, 7), lambda x: -0.054 + 6 * x * x, mouth_y, 0.0035, 0.004)
-    out["lips"] = lips
     for b in out.values():
         b.transform(M)
     return out
@@ -593,7 +549,7 @@ for side, s in SIDES:
 part("M_Shirt", bm, "shirt", near("m_hips", "m_spine", "m_chest", "m_upperarm.L", "m_upperarm.R", power=4.0))
 
 bm = bmesh.new()  # neck and arms
-kit.tube(bm, [M_SPINE[3] - V((0, 0, 0.04)), M_HEAD + V((0, -0.01, -0.05))], [dict(t=0, w=0.068, h=0.064), dict(t=1, w=0.062, h=0.058)], segs=6, around=12)
+kit.tube(bm, [M_SPINE[3] - V((0, 0, 0.04)), M_HEAD + V((0, -0.01, -0.07))], [dict(t=0, w=0.068, h=0.064), dict(t=1, w=0.062, h=0.058)], segs=6, around=12)
 part("M_Neck", bm, "skin", near("m_chest", "m_head", power=3.0))
 for side, s in SIDES:
     bm = bmesh.new()
@@ -602,9 +558,9 @@ for side, s in SIDES:
     kit.ellipsoid(bm, hd, (0.036, 0.044, 0.034), segs=12)  # fist round the reins
     part(f"M_Arm.{side}", bm, "skin", near(f"m_upperarm.{side}", f"m_forearm.{side}", power=5.0))
 
-MH = Matrix.Translation(M_HEAD) @ Matrix.Scale(1.07, 4)
+MH = Matrix.Translation(M_HEAD) @ Matrix.Scale(1.2, 4)
 for mat, b in face(MH, "kirk").items():
-    part(f"Kirk_{mat}", b, mat, rigid("m_head"), uv=mat == "skin")
+    part(f"Kirk_{mat}", b, mat, rigid("m_head"), uv=False)
 bm = bmesh.new()  # short brown hair: a close cap, a hairline over the forehead, the nape at the back
 cap(bm, (0, -0.006, 0.01), (0.094, 0.108, 0.11), lambda p: p.z - hairline(p.y, 0.068, 0.02, -0.06), segs=56, rough=0.004)
 for k in range(9):  # a few tufts on top, combed forward
@@ -660,7 +616,7 @@ for side, s in SIDES:
 part("W_Shirt", bm, "shirt", near("w_hips", "w_spine", "w_chest", power=4.0))
 
 bm = bmesh.new()
-kit.tube(bm, [W_SPINE[3] - V((0, 0.02, 0.03)), W_HEAD + V((-0.04, -0.03, -0.06))], [dict(t=0, w=0.048, h=0.046), dict(t=1, w=0.042, h=0.042)], segs=6, around=12)
+kit.tube(bm, [W_SPINE[3] - V((0, 0.02, 0.03)), W_HEAD + V((-0.05, -0.03, -0.075))], [dict(t=0, w=0.048, h=0.046), dict(t=1, w=0.042, h=0.042)], segs=6, around=12)
 part("W_Neck", bm, "skin_pam", near("w_chest", "w_head", power=3.0))
 for side, s in SIDES:
     # Her arms round his waist: the shoulder end follows her, the hands follow him.
@@ -671,9 +627,9 @@ for side, s in SIDES:
     part(f"W_Arm.{side}", bm, "skin_pam", along("w_chest", "m_spine", sh, hd, power=1.4))
 
 # Head: beside his right shoulder, looking ahead and to the right, tipped in towards him.
-WH = Matrix.Translation(W_HEAD) @ Matrix.Rotation(-0.7, 4, "Z") @ Matrix.Rotation(-0.22, 4, "Y") @ Matrix.Scale(1.02, 4)
+WH = Matrix.Translation(W_HEAD) @ Matrix.Rotation(-0.7, 4, "Z") @ Matrix.Rotation(-0.22, 4, "Y") @ Matrix.Scale(1.15, 4)
 for mat, b in face(WH, "pam").items():
-    part(f"Pam_{mat}", b, mat, rigid("w_head"), uv=mat == "skin_pam")
+    part(f"Pam_{mat}", b, mat, rigid("w_head"), uv=False)
 # Hair parted in the middle and swept back off her face, behind the ears: two halves, a hair
 # apart at the parting.
 bm = bmesh.new()
