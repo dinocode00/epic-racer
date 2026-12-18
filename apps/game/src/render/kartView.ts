@@ -33,9 +33,52 @@ const BURST_COLORS = [
   new THREE.Color(0.8, 0.06, 0.85),
   new THREE.Color(0.9, 0.55, 1.2),
 ];
+/** How a ride's burst special looks: Rose's purple Spark Burst, Kirk & Pam's Love Burst. */
+interface BurstLook {
+  sparks: THREE.Color[];
+  wave: number;
+  inner: number;
+  flash: number;
+  /** Hearts flung out of the blast when it goes off. */
+  hearts: boolean;
+}
+const SPARK_BURST: BurstLook = {
+  sparks: BURST_COLORS,
+  wave: 0xb04dff,
+  inner: 0xff6af0,
+  flash: 0x8a2be2,
+  hearts: false,
+};
+const HEART_BURST: BurstLook = {
+  sparks: [
+    new THREE.Color(1.2, 0.12, 0.45),
+    new THREE.Color(1.1, 0.35, 0.6),
+    new THREE.Color(0.95, 0.05, 0.25),
+    new THREE.Color(1.3, 0.9, 1.05),
+  ],
+  wave: 0xff4d8d,
+  inner: 0xffa3c8,
+  flash: 0xff2a6a,
+  hearts: true,
+};
+const BURST_LOOKS: Record<string, BurstLook> = { whitehorse: HEART_BURST };
+
+let heartGeo: THREE.ShapeGeometry | null = null;
+/** A flat heart, 1 m across, centred on the origin. */
+function heartShape(): THREE.ShapeGeometry {
+  if (heartGeo) return heartGeo;
+  const h = new THREE.Shape();
+  h.moveTo(0, -0.5);
+  h.bezierCurveTo(-0.1, -0.38, -0.5, -0.12, -0.5, 0.14);
+  h.bezierCurveTo(-0.5, 0.42, -0.14, 0.5, 0, 0.26);
+  h.bezierCurveTo(0.14, 0.5, 0.5, 0.42, 0.5, 0.14);
+  h.bezierCurveTo(0.5, -0.12, 0.1, -0.38, 0, -0.5);
+  return (heartGeo = new THREE.ShapeGeometry(h, 10));
+}
 const tV = new THREE.Vector3();
 const DRIFT_SMOKE = new THREE.Color(0.85, 0.85, 0.85);
 const WRAITH_SMOKE = new THREE.Color(0.06, 0.06, 0.09);
+const HOOF_DUST = new THREE.Color(0.78, 0.7, 0.58);
 const BUMP_SPARK = new THREE.Color(1.6, 1.2, 0.4);
 const REAR_L = new THREE.Vector3(-0.9, 0.05, 1.6);
 const REAR_R = new THREE.Vector3(0.9, 0.05, 1.6);
@@ -78,6 +121,7 @@ export class KartView {
     private lift: 'eagle' | 'angel' = 'eagle',
   ) {
     this.model = buildVehicle(vehicleId, color);
+    this.burstLook = BURST_LOOKS[vehicleId] ?? SPARK_BURST;
     this.root.add(this.model);
     const box = new THREE.Box3().setFromObject(this.model);
     box.getBoundingSphere(this.bounds);
@@ -119,7 +163,9 @@ export class KartView {
     held: THREE.Mesh;
     jacks: THREE.Group;
     burst: THREE.Group;
+    hearts: THREE.Group | null;
   } | null = null;
+  private burstLook: BurstLook;
   /** Seconds since this kart's Spark Burst went off (-1: not bursting). */
   private burstAge = -1;
 
@@ -205,13 +251,16 @@ export class KartView {
       });
     const wave = new THREE.Mesh(
       new THREE.RingGeometry(0.86, 1, 64).rotateX(-Math.PI / 2),
-      glow(0xb04dff, 0.9),
+      glow(this.burstLook.wave, 0.9),
     );
     const inner = new THREE.Mesh(
       new THREE.RingGeometry(0.55, 0.62, 64).rotateX(-Math.PI / 2),
-      glow(0xff6af0, 0.7),
+      glow(this.burstLook.inner, 0.7),
     );
-    const flash = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), glow(0x8a2be2, 0.35));
+    const flash = new THREE.Mesh(
+      new THREE.SphereGeometry(1, 20, 12),
+      glow(this.burstLook.flash, 0.35),
+    );
     wave.name = 'wave';
     inner.name = 'inner';
     flash.name = 'flash';
@@ -219,7 +268,17 @@ export class KartView {
     burst.position.y = 0.6;
     burst.visible = false;
     this.root.add(shield, blade, jet, held, jacks, burst);
-    return { shield, blade, jet, held, jacks, burst };
+    let hearts: THREE.Group | null = null;
+    if (this.burstLook.hearts) {
+      hearts = new THREE.Group();
+      for (let i = 0; i < 18; i++) {
+        const m = new THREE.Mesh(heartShape(), glow([0xff2a5a, 0xff6f9c, 0xffb3cc][i % 3]!, 0.9));
+        hearts.add(m);
+      }
+      hearts.visible = false;
+      this.root.add(hearts);
+    }
+    return { shield, blade, jet, held, jacks, burst, hearts };
   }
 
   private itemVisuals(k: KartState, dt: number, fx: Effects): void {
@@ -256,6 +315,10 @@ export class KartView {
     }
     P.jacks.visible = sp?.kind === 'jacks' && sp.time > 1.6;
     this.sparkBurst(sp?.kind === 'burst', P.burst, dt, fx);
+    if (P.hearts) {
+      this.explodeHearts(sp?.kind === 'burst', P.hearts);
+      if (sp?.kind !== 'burst') P.hearts.userData.fired = false;
+    }
     // Batmissile: the car narrows into a long rocket with a roaring afterburner.
     const body = this.model.userData.body;
     const missile = sp?.kind === 'missile';
@@ -289,12 +352,12 @@ export class KartView {
         const v = 30 + Math.random() * 45;
         const up = i % 5 === 0 ? 8 + Math.random() * 14 : Math.random() * 5;
         tmp.set(Math.cos(a) * v, up, Math.sin(a) * v);
-        const c = BURST_COLORS[i % BURST_COLORS.length]!;
+        const c = this.burstLook.sparks[i % this.burstLook.sparks.length]!;
         fx.sparks.emit(centre, tmp, c, 0.5, 0.3 + Math.random() * 0.35, 0.7 + Math.random() * 0.5);
       }
       for (let i = 0; i < 10; i++) {
         tmp.set((Math.random() - 0.5) * 8, Math.random() * 4, (Math.random() - 0.5) * 8);
-        fx.sparks.emit(centre, tmp, BURST_COLORS[1]!, 0.35, 1, 0.3, 2);
+        fx.sparks.emit(centre, tmp, this.burstLook.sparks[1]!, 0.35, 1, 0.3, 2);
       }
     }
     this.burstAge += dt;
@@ -319,7 +382,34 @@ export class KartView {
       tmp.set(Math.cos(a) * 1.6, 0.3 + Math.random() * 1.2, Math.sin(a) * 2.4);
       this.root.localToWorld(tmp);
       tA.set(Math.cos(a) * 2, 1.5, Math.sin(a) * 2);
-      fx.sparks.emit(tmp, tA, BURST_COLORS[i % 3]!, 0.9, 0.35, 0.45);
+      fx.sparks.emit(tmp, tA, this.burstLook.sparks[i % 3]!, 0.9, 0.35, 0.45);
+    }
+  }
+
+  /** The Love Burst's hearts: flung out of the blast in every direction, spinning, then gone. */
+  private explodeHearts(on: boolean, hearts: THREE.Group): void {
+    const t = this.burstAge;
+    hearts.visible = on && t >= 0 && t < 1.1;
+    if (!hearts.visible) return;
+    if (!hearts.userData.fired) {
+      // A fresh blast: each heart its own direction, speed and spin.
+      hearts.userData.fired = true;
+      hearts.children.forEach((c, i) => {
+        const a = (i / hearts.children.length) * Math.PI * 2 + Math.random() * 0.3;
+        c.userData.dir = new THREE.Vector3(Math.cos(a), 0.25 + Math.random() * 0.9, Math.sin(a));
+        c.userData.speed = 9 + Math.random() * 9;
+        c.userData.spin = (Math.random() - 0.5) * 8;
+      });
+    }
+    for (const c of hearts.children) {
+      const m = c as THREE.Mesh;
+      const d = m.userData.dir as THREE.Vector3;
+      // Fast out of the blast, slowing as it goes.
+      const out = (m.userData.speed as number) * (1 - Math.exp(-t * 3)) * 0.33;
+      m.position.set(d.x * out, 1 + d.y * out - 1.5 * t * t, d.z * out);
+      m.rotation.set(0, Math.atan2(d.x, d.z) + (m.userData.spin as number) * t, 0);
+      m.scale.setScalar(0.4 + 1.1 * Math.min(1, t / 0.25));
+      (m.material as THREE.MeshBasicMaterial).opacity = 0.95 * Math.max(0, 1 - t / 1.1);
     }
   }
 
@@ -369,7 +459,7 @@ export class KartView {
   warmup(): () => void {
     this.fxParts ??= this.buildFx();
     const parts = [
-      ...Object.values(this.fxParts),
+      ...Object.values(this.fxParts).filter((o) => o !== null),
       this.goldEagle().group,
       this.rescueEagle().group,
       this.streaks,
@@ -553,6 +643,24 @@ export class KartView {
             2.2,
           );
         }
+      }
+    }
+    if (boost && ud.dust && Math.abs(k.speed) > 5) {
+      // Hooves at full stretch: dust thrown up behind.
+      for (let i = 0; i < 2; i++) {
+        const wp = toWorld(tB.set((Math.random() - 0.5) * 0.9, 0.1, 0.4 + Math.random() * 0.8));
+        fx.smoke.emit(
+          wp,
+          tA
+            .copy(back)
+            .multiplyScalar(4)
+            .setY(tA.y + 1.2),
+          HOOF_DUST,
+          0.6,
+          0.7,
+          0.9,
+          2.2,
+        );
       }
     }
     if (boost && ud.ghost) {

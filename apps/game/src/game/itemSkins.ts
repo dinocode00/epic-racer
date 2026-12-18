@@ -46,6 +46,7 @@ const VEHICLE_SPECIAL_NAMES: Record<string, ItemSkin> = {
   delorean: { icon: '⚡', name: '88 MPH' },
   mystery: { icon: '🐶', name: 'Zoinks! Rush' },
   chevy: { icon: '🛻', name: "Grandpa's Shortcut" },
+  whitehorse: { icon: '💖', name: 'Love Burst' },
 };
 
 export function itemSkin(

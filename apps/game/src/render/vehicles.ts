@@ -11,7 +11,8 @@ import {
   wheel,
 } from './modelKit.ts';
 import { nazgul } from './nazgul.ts';
-import { hasRigged, nazgulRigged } from './rigged.ts';
+import { hasRigged, nazgulRigged, whiteHorseRigged } from './rigged.ts';
+import { whiteHorse } from './horse.ts';
 import { blenderVehicle } from './blenderVehicles.ts';
 import { VEHICLE_AO } from './vehicleAo.ts';
 import { applyBakedAo } from '../farm/buildingsAo.ts';
@@ -503,6 +504,8 @@ export function buildCodeVehicle(id: string, accent: string): VehicleModel {
       return mysteryMachine(c);
     case 'chevy': // Blender only; the nearest code-built truck stands in if it failed to load
       return landCruiser(c);
+    case 'whitehorse': // built in Blender; a riderless code-built horse stands in if it failed to load
+      return hasRigged('whitehorse') ? whiteHorseRigged() : whiteHorse();
     case 'nitemare': // Blender only; the nearest code-built coupe stands in if it failed to load
     case 'rose':
       return corolla(c);

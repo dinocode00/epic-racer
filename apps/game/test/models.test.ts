@@ -49,6 +49,47 @@ describe('Blender Nazgûl (tools/blender/nazgul.py)', () => {
   });
 });
 
+describe('Blender Kirk & Pam (tools/blender/whitehorse.py)', () => {
+  const g = gltfJson('../src/render/models/whitehorse.glb');
+
+  it('carries the two clips the game blends by speed', () => {
+    const clips = Object.fromEntries(g.animations.map((a) => [a.name, a.channels.length]));
+    expect(Object.keys(clips).sort()).toEqual(['Gallop', 'Idle']);
+    expect(clips.Idle).toBeGreaterThan(100);
+    expect(clips.Gallop).toBeGreaterThan(100);
+  });
+
+  it('is one skeleton: the horse and both riders', () => {
+    expect(g.skins).toHaveLength(1);
+    expect(g.skins[0]!.joints.length).toBeGreaterThan(40);
+  });
+
+  it('uses only material names the game knows how to dress (render/rigged.ts)', () => {
+    const known = [
+      'blonde_hair',
+      'boot',
+      'brown_hair',
+      'coat',
+      'dark',
+      'denim',
+      'eye',
+      'face_kirk',
+      'face_pam',
+      'hair',
+      'hoof',
+      'leather',
+      'mane',
+      'saddle',
+      'shirt',
+      'skin',
+      'skin_pam',
+      'sneaker',
+      'steel',
+    ];
+    expect(g.materials.map((m) => m.name).sort()).toEqual(known);
+  });
+});
+
 describe('Blender barn cat (tools/blender/cat.py)', () => {
   const g = gltfJson('../src/render/models/cat.glb');
 
