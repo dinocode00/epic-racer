@@ -3,7 +3,7 @@ import * as tex from './textures.ts';
 
 /**
  * Kirk's and Pam's faces, cartoon style, painted onto the fronts of their heads (the heads are
- * modelled in tools/blender/whitehorse.py): big blue eyes with a shine in them, soft brows, rosy
+ * modelled in tools/blender/whitehorse.py): big eyes with a shine in them (his blue, hers green), soft brows, rosy
  * cheeks, his big open grin and her gentle smile.
  *
  * The head's front is mapped flat: a point x across and z up from the centre of the skull (in
@@ -18,6 +18,8 @@ const S = 512;
 const U = S / 0.2; // pixels per head unit
 const px = (x: number) => (0.5 + x / 0.2) * S;
 const py = (z: number) => (0.5 - z / 0.2) * S;
+const BLUE: [string, string, string] = ['#a9d8f5', '#5b97cc', '#2c5d8f'];
+const GREEN: [string, string, string] = ['#c4e6a2', '#6fa35a', '#33602f'];
 const hex = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
 
 type Ctx = CanvasRenderingContext2D;
@@ -38,6 +40,8 @@ interface EyeShape {
   /** Lower lid pushed up by a smile (0..1): the bottom edge flattens into a happy squint. */
   squint: number;
   lashes: boolean;
+  /** Iris colours: light (lower middle), mid, and the dark rim. */
+  iris: [string, string, string];
 }
 
 /** One eye, centred on (cx, cz); `side` is -1 or 1 (which way the outer corner lies). */
@@ -72,14 +76,14 @@ function eye(x: Ctx, cx: number, cz: number, side: number, e: EyeShape): void {
   const ir = e.half * 0.68 * U;
   const iy = y - top * 0.15;
   const g = x.createRadialGradient(m, iy + ir * 0.35, ir * 0.1, m, iy, ir);
-  g.addColorStop(0, '#a9d8f5');
-  g.addColorStop(0.55, '#5b97cc');
-  g.addColorStop(1, '#2c5d8f');
+  g.addColorStop(0, e.iris[0]);
+  g.addColorStop(0.55, e.iris[1]);
+  g.addColorStop(1, e.iris[2]);
   x.fillStyle = g;
   x.beginPath();
   x.arc(m, iy, ir, 0, Math.PI * 2);
   x.fill();
-  x.strokeStyle = 'rgba(25,45,70,0.8)';
+  x.strokeStyle = 'rgba(20,35,40,0.8)';
   x.lineWidth = ir * 0.12;
   x.stroke();
   x.fillStyle = '#14171c';
@@ -165,6 +169,7 @@ function kirk(x: Ctx): void {
       bottom: 0.01,
       squint: 0.8,
       lashes: false,
+      iris: BLUE,
     });
     brow(x, s, [0.017, 0.043], [0.036, 0.053], [0.055, 0.044], 0.0058, '#5b3a22');
   }
@@ -240,6 +245,7 @@ function pam(x: Ctx): void {
       bottom: 0.009,
       squint: 0.3,
       lashes: true,
+      iris: GREEN,
     });
     brow(x, s, [0.015, 0.044], [0.033, 0.054], [0.05, 0.047], 0.0036, '#7a5a3e');
   }

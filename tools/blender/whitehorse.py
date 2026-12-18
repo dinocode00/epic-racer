@@ -8,7 +8,7 @@ under a long brown leather saddle with room for two. Kirk sits up front holding 
 short brown hair, a broad, round face and a big smile. Pam sits behind him with her arms round
 his waist and her chin on his right shoulder, her head by his: blonde hair parted in the middle
 and swept back off her face, long down her back (it streams out behind her at a gallop), a
-slimmer face and a gentle smile. Both have blue eyes and wear white T-shirts and blue jeans.
+slimmer face and a gentle smile. His eyes are blue, hers green; both wear white T-shirts and blue jeans.
 Their faces follow a photo of them. Pam's face is seen from the horse's right and from ahead.
 
 Two keyframed clips, "Idle" and "Gallop", which the game blends by speed.
