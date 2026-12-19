@@ -20,6 +20,7 @@ import roseGlb from './models/rose.glb?url';
 import pumpkinsGlb from './models/pumpkins.glb?url';
 import tractorsGlb from './models/tractors.glb?url';
 import whitehorseGlb from './models/whitehorse.glb?url';
+import whitehorseHeadGlb from './models/whitehorse-head.glb?url';
 import { wraithCloak } from './nazgul.ts';
 
 /**
@@ -43,6 +44,16 @@ async function download(url: string): Promise<ArrayBuffer | Error> {
   }
 }
 
+/**
+ * A draft of Kirk & Pam's horse with a lifelike face (tools/blender/horse_head.py), to compare:
+ * ?horse=draft in the page's address. Without it, the published horse.
+ */
+function whitehorseUrl(): string {
+  const pick =
+    typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('horse');
+  return pick === 'draft' ? whitehorseHeadGlb : whitehorseGlb;
+}
+
 /** Parse the models once, before any vehicle is built. Never throws. */
 export async function preloadRigged(): Promise<void> {
   if (loaded.size) return;
@@ -61,7 +72,7 @@ export async function preloadRigged(): Promise<void> {
     ['chevy', chevyGlb],
     ['nitemare', nitemareGlb],
     ['rose', roseGlb],
-    ['whitehorse', whitehorseGlb],
+    ['whitehorse', whitehorseUrl()],
   ] as const;
   // Download them all at once, then parse one at a time (in order, as before).
   const downloads = files.map(([, url]) => download(url));
@@ -257,6 +268,12 @@ export function whiteHorseRigged(): VehicleModel {
     if (!m.isMesh) return;
     const name = (m.material as THREE.Material).name;
     m.material = mats[name] ?? m.material;
+    // A coat painted in the model (the draft face: its muzzle, lids, nostrils) takes the paint.
+    if (name === 'coat' && m.geometry.attributes.color) {
+      const painted = (m.material as THREE.MeshStandardMaterial).clone();
+      painted.vertexColors = true;
+      m.material = painted;
+    }
     m.castShadow = name !== 'mane';
     m.receiveShadow = true;
     // The skeleton moves the mesh well outside its rest-pose bounds.
