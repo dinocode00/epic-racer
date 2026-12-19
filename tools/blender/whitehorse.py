@@ -1,7 +1,8 @@
 """Kirk & Pam: a white horse carrying the two of them, built, rigged and animated in Blender.
 
-Run headless:  python tools/blender/whitehorse.py -- OUT.glb [--preview DIR [--faces]]
-(needs `pip install bpy`; see tools/blender/README.md)
+Run headless:  python tools/blender/whitehorse.py -- OUT.glb [--preview DIR [--faces]] [--riders mpfb]
+(needs `pip install bpy`; see tools/blender/README.md). --riders mpfb swaps the painted riders for
+a draft of MakeHuman people (mh_riders.py; needs the MPFB extension).
 
 The horse is the Nazgûl's (tools/blender/nazgul.py) in a white coat with a cream mane and tail,
 under a long brown leather saddle with room for two. Kirk sits up front holding the reins:
@@ -32,6 +33,9 @@ from kit import TAU, V, bump, rx, ry, rz, smooth, wrap  # noqa: E402
 argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
 OUT = argv[0] if argv else "whitehorse.glb"
 PREVIEW = argv[argv.index("--preview") + 1] if "--preview" in argv else None
+# The riders: "painted" (cartoon heads with faces the game paints on) or "mpfb" (a draft:
+# MakeHuman people, from mh_riders.py).
+RIDERS = argv[argv.index("--riders") + 1] if "--riders" in argv else "painted"
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -61,6 +65,10 @@ MAT = {
         "blonde_hair": (0.92, 0.78, 0.45),
         "boot": (0.28, 0.17, 0.1),
         "sneaker": (0.95, 0.95, 0.95),
+        "lips_kirk": (0.78, 0.45, 0.42),
+        "lips_pam": (0.85, 0.47, 0.5),
+        "brow_kirk": (0.24, 0.14, 0.08),
+        "brow_pam": (0.62, 0.46, 0.25),
     }.items()
 }
 
@@ -156,6 +164,82 @@ NECK_RINGS = [
     dict(t=1, w=0.04, h=0.04),
 ]
 NECK_UP = V((0, -0.3, 1)).normalized()
+
+if RIDERS == "mpfb":
+    # MakeHuman's Kirk and Pam, posed where the painted riders sit; the rider bones are then
+    # rebuilt on their joints.
+    import mh_riders
+
+    MAT["mh_eye_kirk"] = mh_riders.eye_material("mh_eye_kirk", ((0.17, 0.36, 0.56), (0.36, 0.59, 0.8), (0.66, 0.85, 0.96)))
+    MAT["mh_eye_pam"] = mh_riders.eye_material("mh_eye_pam", ((0.2, 0.38, 0.18), (0.44, 0.64, 0.35), (0.77, 0.9, 0.64)))
+    look = dict(shirt=MAT["shirt"], denim=MAT["denim"], lash=MAT["dark"])
+    kirk_parts, KJ = mh_riders.build(
+        "kirk",
+        {"hip": M_HIP, "hand": V((0, 0.52, 2.1))},
+        dict(look, skin=MAT["skin"], lips=MAT["lips_kirk"], shoes=MAT["boot"], eye=MAT["mh_eye_kirk"], hair=MAT["brown_hair"], brow=MAT["brow_kirk"]),
+    )
+    pam_parts, PJ = mh_riders.build(
+        "pam",
+        {"hip": V((0, -0.13, 1.94))},
+        dict(look, skin=MAT["skin_pam"], lips=MAT["lips_pam"], shoes=MAT["sneaker"], eye=MAT["mh_eye_pam"], hair=MAT["blonde_hair"], brow=MAT["brow_pam"]),
+        kirk_front=KJ["spine_01"][0] + V((0, 0.15, 0.06)),
+    )
+
+    def rider_bones(p, J):
+        """The rider bones on a person's joints. p: "m" or "w"."""
+        chain([f"{p}_hips", f"{p}_spine", f"{p}_chest"], [J["pelvis"][0], J["spine_02"][0], J["spine_03"][0], J["neck_01"][0]], "saddle")
+        bone(f"{p}_head", J["neck_01"][0], J["head"][1], f"{p}_chest")
+
+    rider_bones("m", KJ)
+    rider_bones("w", PJ)
+    for side, mh in (("L", "l"), ("R", "r")):
+        wrist = KJ[f"hand_{mh}"][0]
+        fist = wrist + (KJ[f"hand_{mh}"][1] - wrist).normalized() * 0.07
+        M_ARM[side] = [KJ[f"upperarm_{mh}"][0], KJ[f"lowerarm_{mh}"][0], fist]
+        chain([f"m_upperarm.{side}", f"m_forearm.{side}"], M_ARM[side], "m_chest")
+    HAIR = PJ["hair"]
+    bone("w_hair1", HAIR[1], HAIR[3], "w_head")
+    bone("w_hair2", HAIR[3], HAIR[4] + (HAIR[4] - HAIR[3]).normalized() * 0.06, "w_hair1")
+
+    def mh_map(p, hands):
+        """MakeHuman bone -> the horse rig's, for Kirk (p "m") or Pam ("w"). Legs grip the
+        saddle; hands: where the hands go (Kirk's with his forearms, Pam's with his body)."""
+
+        def f(name):
+            side = {"l": "L", "r": "R"}.get(name[-1]) if name[-2:] in ("_l", "_r") else None
+            if name == "pelvis":
+                return {f"{p}_hips": 1}
+            if name == "spine_01":
+                return {f"{p}_hips": 0.5, f"{p}_spine": 0.5}
+            if name == "spine_02":
+                return {f"{p}_spine": 1}
+            if name.startswith(("spine_03", "clavicle")):
+                return {f"{p}_chest": 1}
+            if name == "neck_01":
+                return {f"{p}_chest": 0.4, f"{p}_head": 0.6}
+            if name == "head":
+                return {f"{p}_head": 1}
+            if name.startswith("thigh"):
+                return {f"{p}_hips": 0.5, "saddle": 0.5}
+            if name.startswith(("calf", "foot", "ball")):
+                return {"saddle": 1}
+            if name.startswith("upperarm"):
+                return {f"m_upperarm.{side}": 1} if p == "m" else {"w_chest": 1}
+            if name.startswith("lowerarm"):
+                return {f"m_forearm.{side}": 1} if p == "m" else {"w_chest": 0.5, "m_spine": 0.5}
+            if name.startswith(("hand", "index", "middle", "ring", "pinky", "thumb")):
+                return {f"m_forearm.{side}": 1} if p == "m" else {"m_spine": 1}
+            if name.startswith("w_hair"):
+                return {name: 1}
+            return None
+
+        return f
+
+    MH_PARTS = []
+    for objs, p in ((kirk_parts, "m"), (pam_parts, "w")):
+        for obj in objs:
+            mh_riders.remap(obj, mh_map(p, None))
+            MH_PARTS.append(obj)
 
 
 def head_at(t):
@@ -530,160 +614,164 @@ def hairline(y, front_z, side_z, nape_z):
     return nape_z + (side_z - nape_z) * max(0.0, (y + 0.11) / 0.09)
 
 
-# ---- him
-bm = bmesh.new()  # T-shirt, short sleeves
-torso(
-    bm,
-    [M_HIP + V((0, 0.005, 0.05)), M_SPINE[1], M_SPINE[2], M_SPINE[3] + V((0, 0, 0.02))],
-    [
-        dict(t=0, w=0.17, h=0.115),
-        dict(t=0.3, w=0.155, h=0.105),
-        dict(t=0.7, w=0.185, h=0.118),
-        dict(t=0.88, w=0.2, h=0.105),
-        dict(t=1, w=0.09, h=0.07),
-    ],
-)
-for side, s in SIDES:
-    sh, el, _ = M_ARM[side]
-    kit.tube(bm, [sh + V((-s * 0.03, 0, 0.02)), sh.lerp(el, 0.45)], [dict(t=0, w=0.07, h=0.075), dict(t=1, w=0.062, h=0.062)], segs=8, around=14)
-part("M_Shirt", bm, "shirt", near("m_hips", "m_spine", "m_chest", "m_upperarm.L", "m_upperarm.R", power=4.0))
+if RIDERS == "painted":
+    # ---- him
+    bm = bmesh.new()  # T-shirt, short sleeves
+    torso(
+        bm,
+        [M_HIP + V((0, 0.005, 0.05)), M_SPINE[1], M_SPINE[2], M_SPINE[3] + V((0, 0, 0.02))],
+        [
+            dict(t=0, w=0.17, h=0.115),
+            dict(t=0.3, w=0.155, h=0.105),
+            dict(t=0.7, w=0.185, h=0.118),
+            dict(t=0.88, w=0.2, h=0.105),
+            dict(t=1, w=0.09, h=0.07),
+        ],
+    )
+    for side, s in SIDES:
+        sh, el, _ = M_ARM[side]
+        kit.tube(bm, [sh + V((-s * 0.03, 0, 0.02)), sh.lerp(el, 0.45)], [dict(t=0, w=0.07, h=0.075), dict(t=1, w=0.062, h=0.062)], segs=8, around=14)
+    part("M_Shirt", bm, "shirt", near("m_hips", "m_spine", "m_chest", "m_upperarm.L", "m_upperarm.R", power=4.0))
 
-bm = bmesh.new()  # neck and arms
-kit.tube(bm, [M_SPINE[3] - V((0, 0, 0.04)), M_HEAD + V((0, -0.01, -0.07))], [dict(t=0, w=0.068, h=0.064), dict(t=1, w=0.062, h=0.058)], segs=6, around=12)
-part("M_Neck", bm, "skin", near("m_chest", "m_head", power=3.0))
-for side, s in SIDES:
+    bm = bmesh.new()  # neck and arms
+    kit.tube(bm, [M_SPINE[3] - V((0, 0, 0.04)), M_HEAD + V((0, -0.01, -0.07))], [dict(t=0, w=0.068, h=0.064), dict(t=1, w=0.062, h=0.058)], segs=6, around=12)
+    part("M_Neck", bm, "skin", near("m_chest", "m_head", power=3.0))
+    for side, s in SIDES:
+        bm = bmesh.new()
+        sh, el, hd = M_ARM[side]
+        arm_tube(bm, [sh.lerp(el, 0.3), el, hd - (hd - el).normalized() * 0.04], 0.052, 0.044, 0.034)
+        kit.ellipsoid(bm, hd, (0.036, 0.044, 0.034), segs=12)  # fist round the reins
+        part(f"M_Arm.{side}", bm, "skin", near(f"m_upperarm.{side}", f"m_forearm.{side}", power=5.0))
+
+    MH = Matrix.Translation(M_HEAD) @ Matrix.Scale(1.2, 4)
+    for mat, b in face(MH, "kirk").items():
+        part(f"Kirk_{mat}", b, mat, rigid("m_head"), uv=False)
+    bm = bmesh.new()  # short brown hair: a close cap, a hairline over the forehead, the nape at the back
+    cap(bm, (0, -0.006, 0.01), (0.094, 0.108, 0.11), lambda p: p.z - hairline(p.y, 0.068, 0.02, -0.06), segs=56, rough=0.004)
+    for k in range(9):  # a few tufts on top, combed forward
+        a = k / 9 * TAU
+        root = V((0.045 * math.cos(a), 0.03 * math.sin(a) - 0.01, 0.103))
+        kit.cone(bm, root, root + V((0.0, 0.03, 0.01)), 0.018, 0.004, segs=6)
+    bm.transform(MH)
+    part("M_Hair", bm, "brown_hair", rigid("m_head"), uv=False)
+
+    bm = bmesh.new()  # jeans: seat and legs round the horse's sides
+    kit.ellipsoid(bm, M_HIP + V((0, -0.01, -0.02)), (0.175, 0.14, 0.1), segs=20)
+    M_LEG = {}
+    for side, s in SIDES:
+        M_LEG[side] = [V((s * 0.12, 0.16, 1.93)), V((s * 0.3, 0.27, 1.78)), V((s * 0.4, 0.36, 1.6)), V((s * 0.41, 0.31, 1.42)), V((s * 0.415, 0.26, 1.26))]
+        kit.tube(
+            bm,
+            M_LEG[side],
+            [dict(t=0, w=0.088, h=0.09), dict(t=0.45, w=0.068, h=0.068), dict(t=0.55, w=0.06, h=0.062), dict(t=0.85, w=0.052, h=0.052), dict(t=1, w=0.056, h=0.056)],
+            segs=24,
+            around=14,
+            up=(0, 1, 0),
+        )
+    part("M_Jeans", bm, "denim", along("m_hips", "saddle", (0, 0.16, 1.95), (0, 0.33, 1.65), power=0.7))
+    bm = bmesh.new()  # boots
+    for side, s in SIDES:
+        kit.tube(
+            bm,
+            [V((s * 0.415, 0.255, 1.32)), V((s * 0.418, 0.25, 1.2)), V((s * 0.42, 0.3, 1.165)), V((s * 0.42, 0.39, 1.165))],
+            [dict(t=0, w=0.05, h=0.052), dict(t=0.4, w=0.046, h=0.05), dict(t=0.7, w=0.044, h=0.042), dict(t=1, w=0.03, h=0.03)],
+            segs=14,
+            around=12,
+        )
+    part("M_Boots", bm, "boot", rigid("saddle"))
+
+    # ---- her
+    bm = bmesh.new()  # T-shirt
+    torso(
+        bm,
+        [W_HIP + V((0, 0.01, 0.05)), W_SPINE[1], W_SPINE[2], W_SPINE[3] + V((0, 0.01, 0.02))],
+        [
+            dict(t=0, w=0.16, h=0.105),
+            dict(t=0.32, w=0.135, h=0.09),
+            dict(t=0.68, w=0.155, h=0.105, dy=0.012),
+            dict(t=0.88, w=0.17, h=0.09),
+            dict(t=1, w=0.08, h=0.06),
+        ],
+    )
+    for s in (-1, 1):  # bust, pressed to his back
+        kit.ellipsoid(bm, W_SPINE[2] + V((s * 0.065, 0.075, -0.02)), (0.06, 0.05, 0.06), segs=14)
+    for side, s in SIDES:
+        sh, el, _ = W_ARM[side]
+        kit.tube(bm, [sh + V((-s * 0.03, 0, 0.02)), sh.lerp(el, 0.42)], [dict(t=0, w=0.06, h=0.066), dict(t=1, w=0.054, h=0.054)], segs=8, around=14)
+    part("W_Shirt", bm, "shirt", near("w_hips", "w_spine", "w_chest", power=4.0))
+
     bm = bmesh.new()
-    sh, el, hd = M_ARM[side]
-    arm_tube(bm, [sh.lerp(el, 0.3), el, hd - (hd - el).normalized() * 0.04], 0.052, 0.044, 0.034)
-    kit.ellipsoid(bm, hd, (0.036, 0.044, 0.034), segs=12)  # fist round the reins
-    part(f"M_Arm.{side}", bm, "skin", near(f"m_upperarm.{side}", f"m_forearm.{side}", power=5.0))
+    kit.tube(bm, [W_SPINE[3] - V((0, 0.02, 0.03)), W_HEAD + V((-0.05, -0.03, -0.075))], [dict(t=0, w=0.048, h=0.046), dict(t=1, w=0.042, h=0.042)], segs=6, around=12)
+    part("W_Neck", bm, "skin_pam", near("w_chest", "w_head", power=3.0))
+    for side, s in SIDES:
+        # Her arms round his waist: the shoulder end follows her, the hands follow him.
+        bm = bmesh.new()
+        sh, el, hd = W_ARM[side]
+        arm_tube(bm, [sh.lerp(el, 0.3), el, hd - (hd - el).normalized() * 0.035], 0.045, 0.038, 0.03)
+        kit.ellipsoid(bm, hd + V((0, 0.005, 0)), (0.05, 0.04, 0.022), segs=12)  # hand, flat on his front
+        part(f"W_Arm.{side}", bm, "skin_pam", along("w_chest", "m_spine", sh, hd, power=1.4))
 
-MH = Matrix.Translation(M_HEAD) @ Matrix.Scale(1.2, 4)
-for mat, b in face(MH, "kirk").items():
-    part(f"Kirk_{mat}", b, mat, rigid("m_head"), uv=False)
-bm = bmesh.new()  # short brown hair: a close cap, a hairline over the forehead, the nape at the back
-cap(bm, (0, -0.006, 0.01), (0.094, 0.108, 0.11), lambda p: p.z - hairline(p.y, 0.068, 0.02, -0.06), segs=56, rough=0.004)
-for k in range(9):  # a few tufts on top, combed forward
-    a = k / 9 * TAU
-    root = V((0.045 * math.cos(a), 0.03 * math.sin(a) - 0.01, 0.103))
-    kit.cone(bm, root, root + V((0.0, 0.03, 0.01)), 0.018, 0.004, segs=6)
-bm.transform(MH)
-part("M_Hair", bm, "brown_hair", rigid("m_head"), uv=False)
-
-bm = bmesh.new()  # jeans: seat and legs round the horse's sides
-kit.ellipsoid(bm, M_HIP + V((0, -0.01, -0.02)), (0.175, 0.14, 0.1), segs=20)
-M_LEG = {}
-for side, s in SIDES:
-    M_LEG[side] = [V((s * 0.12, 0.16, 1.93)), V((s * 0.3, 0.27, 1.78)), V((s * 0.4, 0.36, 1.6)), V((s * 0.41, 0.31, 1.42)), V((s * 0.415, 0.26, 1.26))]
-    kit.tube(
-        bm,
-        M_LEG[side],
-        [dict(t=0, w=0.088, h=0.09), dict(t=0.45, w=0.068, h=0.068), dict(t=0.55, w=0.06, h=0.062), dict(t=0.85, w=0.052, h=0.052), dict(t=1, w=0.056, h=0.056)],
-        segs=24,
-        around=14,
-        up=(0, 1, 0),
-    )
-part("M_Jeans", bm, "denim", along("m_hips", "saddle", (0, 0.16, 1.95), (0, 0.33, 1.65), power=0.7))
-bm = bmesh.new()  # boots
-for side, s in SIDES:
-    kit.tube(
-        bm,
-        [V((s * 0.415, 0.255, 1.32)), V((s * 0.418, 0.25, 1.2)), V((s * 0.42, 0.3, 1.165)), V((s * 0.42, 0.39, 1.165))],
-        [dict(t=0, w=0.05, h=0.052), dict(t=0.4, w=0.046, h=0.05), dict(t=0.7, w=0.044, h=0.042), dict(t=1, w=0.03, h=0.03)],
-        segs=14,
-        around=12,
-    )
-part("M_Boots", bm, "boot", rigid("saddle"))
-
-# ---- her
-bm = bmesh.new()  # T-shirt
-torso(
-    bm,
-    [W_HIP + V((0, 0.01, 0.05)), W_SPINE[1], W_SPINE[2], W_SPINE[3] + V((0, 0.01, 0.02))],
-    [
-        dict(t=0, w=0.16, h=0.105),
-        dict(t=0.32, w=0.135, h=0.09),
-        dict(t=0.68, w=0.155, h=0.105, dy=0.012),
-        dict(t=0.88, w=0.17, h=0.09),
-        dict(t=1, w=0.08, h=0.06),
-    ],
-)
-for s in (-1, 1):  # bust, pressed to his back
-    kit.ellipsoid(bm, W_SPINE[2] + V((s * 0.065, 0.075, -0.02)), (0.06, 0.05, 0.06), segs=14)
-for side, s in SIDES:
-    sh, el, _ = W_ARM[side]
-    kit.tube(bm, [sh + V((-s * 0.03, 0, 0.02)), sh.lerp(el, 0.42)], [dict(t=0, w=0.06, h=0.066), dict(t=1, w=0.054, h=0.054)], segs=8, around=14)
-part("W_Shirt", bm, "shirt", near("w_hips", "w_spine", "w_chest", power=4.0))
-
-bm = bmesh.new()
-kit.tube(bm, [W_SPINE[3] - V((0, 0.02, 0.03)), W_HEAD + V((-0.05, -0.03, -0.075))], [dict(t=0, w=0.048, h=0.046), dict(t=1, w=0.042, h=0.042)], segs=6, around=12)
-part("W_Neck", bm, "skin_pam", near("w_chest", "w_head", power=3.0))
-for side, s in SIDES:
-    # Her arms round his waist: the shoulder end follows her, the hands follow him.
+    # Head: beside his right shoulder, looking ahead and to the right, tipped in towards him.
+    WH = Matrix.Translation(W_HEAD) @ Matrix.Rotation(-0.7, 4, "Z") @ Matrix.Rotation(-0.22, 4, "Y") @ Matrix.Scale(1.15, 4)
+    for mat, b in face(WH, "pam").items():
+        part(f"Pam_{mat}", b, mat, rigid("w_head"), uv=False)
+    # Hair parted in the middle and swept back off her face, behind the ears: two halves, a hair
+    # apart at the parting.
     bm = bmesh.new()
-    sh, el, hd = W_ARM[side]
-    arm_tube(bm, [sh.lerp(el, 0.3), el, hd - (hd - el).normalized() * 0.035], 0.045, 0.038, 0.03)
-    kit.ellipsoid(bm, hd + V((0, 0.005, 0)), (0.05, 0.04, 0.022), segs=12)  # hand, flat on his front
-    part(f"W_Arm.{side}", bm, "skin_pam", along("w_chest", "m_spine", sh, hd, power=1.4))
+    for s in (-1, 1):
+        cap(
+            bm,
+            (s * 0.003, -0.008, 0.008),
+            (0.092, 0.107, 0.114),
+            lambda p, s=s: min(s * p.x + 0.004, p.z - hairline(p.y, 0.074, 0.0, -0.085)),
+            segs=40,
+            rough=0.002,
+        )
+    bm.transform(WH)
+    part("W_HairCap", bm, "blonde_hair", rigid("w_head"), uv=False)
 
-# Head: beside his right shoulder, looking ahead and to the right, tipped in towards him.
-WH = Matrix.Translation(W_HEAD) @ Matrix.Rotation(-0.7, 4, "Z") @ Matrix.Rotation(-0.22, 4, "Y") @ Matrix.Scale(1.15, 4)
-for mat, b in face(WH, "pam").items():
-    part(f"Pam_{mat}", b, mat, rigid("w_head"), uv=False)
-# Hair parted in the middle and swept back off her face, behind the ears: two halves, a hair
-# apart at the parting.
-bm = bmesh.new()
-for s in (-1, 1):
-    cap(
-        bm,
-        (s * 0.003, -0.008, 0.008),
-        (0.092, 0.107, 0.114),
-        lambda p, s=s: min(s * p.x + 0.004, p.z - hairline(p.y, 0.074, 0.0, -0.085)),
-        segs=40,
-        rough=0.002,
-    )
-bm.transform(WH)
-part("W_HairCap", bm, "blonde_hair", rigid("w_head"), uv=False)
-
-# Long hair: a thick sheet down her back with loose strands on it, and locks by her face.
-bm = bmesh.new()
-kit.tube(
-    bm,
-    HAIR,
-    [dict(t=0, w=0.08, h=0.05), dict(t=0.2, w=0.115, h=0.035), dict(t=0.7, w=0.12, h=0.028), dict(t=1, w=0.075, h=0.012)],
-    segs=26,
-    around=16,
-    up=BACK_N,
-)
-for k in range(11):
-    off = (k - 5) * 0.022
-    pts = [p + V((off * (0.6 + 0.4 * i / 4), 0, 0)) + BACK_N * 0.022 for i, p in enumerate(HAIR)]
-    pts[-1] = pts[-1] + V(((rnd.random() - 0.5) * 0.04, -0.02 * rnd.random(), -0.04 * rnd.random()))
-    kit.tube(bm, pts[1:], [dict(t=0, w=0.018, h=0.01), dict(t=0.8, w=0.015, h=0.009), dict(t=1, w=0.003, h=0.003)], segs=16, around=6, up=BACK_N)
-part("W_Hair", bm, "blonde_hair", near("w_head", "w_hair1", "w_hair2", power=3.0), uv=False)
-bm = bmesh.new()  # jeans
-kit.ellipsoid(bm, W_HIP + V((0, -0.015, -0.02)), (0.17, 0.135, 0.095), segs=20)
-for side, s in SIDES:
-    pts = [V((s * 0.12, -0.19, 1.92)), V((s * 0.29, -0.1, 1.77)), V((s * 0.39, -0.02, 1.61)), V((s * 0.405, -0.07, 1.44)), V((s * 0.41, -0.11, 1.29))]
+    # Long hair: a thick sheet down her back with loose strands on it, and locks by her face.
+    bm = bmesh.new()
     kit.tube(
         bm,
-        pts,
-        [dict(t=0, w=0.082, h=0.085), dict(t=0.45, w=0.062, h=0.062), dict(t=0.55, w=0.054, h=0.056), dict(t=0.85, w=0.045, h=0.045), dict(t=1, w=0.048, h=0.048)],
-        segs=24,
-        around=14,
-        up=(0, 1, 0),
+        HAIR,
+        [dict(t=0, w=0.08, h=0.05), dict(t=0.2, w=0.115, h=0.035), dict(t=0.7, w=0.12, h=0.028), dict(t=1, w=0.075, h=0.012)],
+        segs=26,
+        around=16,
+        up=BACK_N,
     )
-part("W_Jeans", bm, "denim", along("w_hips", "saddle", (0, -0.19, 1.94), (0, -0.04, 1.65), power=0.7))
-bm = bmesh.new()  # white sneakers
-for side, s in SIDES:
-    kit.tube(
-        bm,
-        [V((s * 0.41, -0.115, 1.33)), V((s * 0.412, -0.12, 1.24)), V((s * 0.414, -0.08, 1.2)), V((s * 0.415, 0.02, 1.2))],
-        [dict(t=0, w=0.043, h=0.045), dict(t=0.4, w=0.042, h=0.046), dict(t=0.7, w=0.042, h=0.036), dict(t=1, w=0.03, h=0.026)],
-        segs=14,
-        around=12,
-    )
-part("W_Sneakers", bm, "sneaker", rigid("saddle"))
+    for k in range(11):
+        off = (k - 5) * 0.022
+        pts = [p + V((off * (0.6 + 0.4 * i / 4), 0, 0)) + BACK_N * 0.022 for i, p in enumerate(HAIR)]
+        pts[-1] = pts[-1] + V(((rnd.random() - 0.5) * 0.04, -0.02 * rnd.random(), -0.04 * rnd.random()))
+        kit.tube(bm, pts[1:], [dict(t=0, w=0.018, h=0.01), dict(t=0.8, w=0.015, h=0.009), dict(t=1, w=0.003, h=0.003)], segs=16, around=6, up=BACK_N)
+    part("W_Hair", bm, "blonde_hair", near("w_head", "w_hair1", "w_hair2", power=3.0), uv=False)
+    bm = bmesh.new()  # jeans
+    kit.ellipsoid(bm, W_HIP + V((0, -0.015, -0.02)), (0.17, 0.135, 0.095), segs=20)
+    for side, s in SIDES:
+        pts = [V((s * 0.12, -0.19, 1.92)), V((s * 0.29, -0.1, 1.77)), V((s * 0.39, -0.02, 1.61)), V((s * 0.405, -0.07, 1.44)), V((s * 0.41, -0.11, 1.29))]
+        kit.tube(
+            bm,
+            pts,
+            [dict(t=0, w=0.082, h=0.085), dict(t=0.45, w=0.062, h=0.062), dict(t=0.55, w=0.054, h=0.056), dict(t=0.85, w=0.045, h=0.045), dict(t=1, w=0.048, h=0.048)],
+            segs=24,
+            around=14,
+            up=(0, 1, 0),
+        )
+    part("W_Jeans", bm, "denim", along("w_hips", "saddle", (0, -0.19, 1.94), (0, -0.04, 1.65), power=0.7))
+    bm = bmesh.new()  # white sneakers
+    for side, s in SIDES:
+        kit.tube(
+            bm,
+            [V((s * 0.41, -0.115, 1.33)), V((s * 0.412, -0.12, 1.24)), V((s * 0.414, -0.08, 1.2)), V((s * 0.415, 0.02, 1.2))],
+            [dict(t=0, w=0.043, h=0.045), dict(t=0.4, w=0.042, h=0.046), dict(t=0.7, w=0.042, h=0.036), dict(t=1, w=0.03, h=0.026)],
+            segs=14,
+            around=12,
+        )
+    part("W_Sneakers", bm, "sneaker", rigid("saddle"))
+else:  # MakeHuman people (mh_riders.py), weighted to the same rider bones
+    for obj in MH_PARTS:
+        PARTS.append(obj)
 
 # Reins: from his fists to both bit rings. One end follows his hands, the other the horse's
 # head, so they stay attached however either moves.
