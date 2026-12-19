@@ -4,7 +4,6 @@ import { WAVE_LENGTH, buildGrandpa } from './farm/grandpa.ts';
 import { MowerDriver, figureEight } from './farm/drive.ts';
 import { buildMower } from './farm/mower.ts';
 import { buildSky } from './render/scenery.ts';
-import { preloadRigged } from './render/rigged.ts';
 import { View } from './render/view.ts';
 
 /**
@@ -15,7 +14,6 @@ import { View } from './render/view.ts';
  * Hash options: #walk #stand #turn, plus #face #feet #side #back for a starting view.
  */
 
-await preloadRigged(); // his MakeHuman head (tools/blender/grandpa_head.py)
 const view = new View(document.getElementById('stage')!);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xcfe3f2);

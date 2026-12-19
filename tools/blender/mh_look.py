@@ -45,20 +45,6 @@ LOOK = {
         freckles=0.55,
         nose_red=0.0,
     ),
-    # Grandpa: 70, weathered and ruddy from working outdoors, short grey hair, bushy grey brows
-    "grandpa": dict(
-        skin=(0.8, 0.56, 0.45),
-        blush=(0.78, 0.42, 0.37),
-        blush_amount=0.45,
-        lips=(0.66, 0.42, 0.38),
-        brow=(0.6, 0.58, 0.55),
-        brow_width=0.0048,
-        liner=0.25,
-        hair=((0.5, 0.49, 0.47), (0.66, 0.65, 0.63), (0.8, 0.79, 0.77)),
-        freckles=0.0,
-        nose_red=0.35,
-        wrinkles=1.0,
-    ),
 }
 
 
@@ -76,10 +62,7 @@ def hair_margin(p, who, eye_z, eye_y, part_x):
     p = np.atleast_2d(p)
     x, y, z = p[:, 0], p[:, 1], p[:, 2]
     back = y - eye_y  # 0 at the eyes, about 0.19 at the back of the head
-    if who == "grandpa":  # receding at the temples; short at the sides and back
-        front, side, nape = eye_z + 0.08, eye_z - 0.004, eye_z - 0.085
-        front = front + 0.012 * smooth((np.abs(x) - 0.02) / 0.03)
-    elif who == "kirk":
+    if who == "kirk":
         front, side, nape = eye_z + 0.071, eye_z - 0.008, eye_z - 0.075
         front = front - 0.006 * np.exp(-((x / 0.03) ** 2))  # a little widow's peak
     else:
@@ -195,7 +178,7 @@ def skin_material(name, me, rest, keep_poly, who, F, lips_path, N=2048):
     ex, eye_z, eye_y, part_x = F["eye_x"], F["eye_z"], F["eye_y"], F["part_x"]
     X, Fw, Z = P[:, 0], eye_y - P[:, 1], P[:, 2] - eye_z
     ax = np.abs(X)
-    noise = Noise({"kirk": 11, "pam": 12}.get(who, 13))
+    noise = Noise(11 if who == "kirk" else 12)
     col = np.tile(np.array(L["skin"]), (len(P), 1))
     col *= (1 + 0.05 * (noise(P, 180) - 0.5) + 0.03 * (noise(P, 700) - 0.5))[:, None]
     front = smooth((Fw + 0.05) / 0.03)
@@ -236,22 +219,6 @@ def skin_material(name, me, rest, keep_poly, who, F, lips_path, N=2048):
         region = front * np.exp(-((ax / 0.055) ** 2 + ((Z + 0.03) / 0.022) ** 2))
         dots = smooth((noise(P, 1100) - 0.66) / 0.08) * (0.5 + 0.5 * noise(P, 300))
         mix((0.74, 0.5, 0.36), L["freckles"] * region * dots)
-    # an old man's lines: across the forehead, crow's feet, nose-to-mouth folds, age spots
-    if L.get("wrinkles"):
-        k = L["wrinkles"]
-        line = lambda d, w: np.exp(-((d / w) ** 2))  # noqa: E731
-        fore = sum(line(Z - (0.045 + 0.011 * i + 0.004 * (ax / 0.05) ** 2), 0.0012) for i in range(3))
-        fore *= smooth((0.055 - ax) / 0.02) * (0.6 + 0.4 * noise(P, 250)) * front
-        crow = 0.0
-        for a in (-0.45, 0.0, 0.45):  # three short lines fanning out from each outer corner
-            dx_, dz_ = ax - (ex + 0.021), Z + 0.002
-            crow = crow + line(dz_ - np.tan(a) * dx_, 0.0011) * smooth(dx_ / 0.002) * smooth((0.014 - dx_) / 0.004)
-        zz = Z + 0.045  # the folds from beside the nose down round the mouth corners
-        xc = 0.021 + 0.012 * smooth(-zz / 0.035)
-        fold = line(ax - xc, 0.0022) * smooth((zz + 0.04) / 0.006) * smooth((0.004 - zz) / 0.006)
-        mix((0.55, 0.33, 0.27), k * 0.45 * (fore + crow * front + 0.8 * fold * front))
-        spots = smooth((noise(P, 160) - 0.72) / 0.06) * smooth((Z - 0.03) / 0.03)
-        mix((0.68, 0.46, 0.35), k * 0.2 * spots)
     # under the hair: a soft shade of its colour, so the very edge of the hair blends in
     m = hair_margin(P, who, eye_z, eye_y, part_x)
     grow = smooth((m + 0.002) / 0.007) * (Z > -0.25) * part_groove(P, who, eye_z, eye_y, part_x)
@@ -284,7 +251,7 @@ def hair_material(name, who, n=512):
     """Strands: a texture of fine streaks running along v (it repeats round u), from the roots'
     colour through the middle to the lighter strands."""
     roots, mid, light = (np.array(c) for c in LOOK[who]["hair"])
-    rng = np.random.default_rng({"kirk": 5, "pam": 6}.get(who, 7))
+    rng = np.random.default_rng(5 if who == "kirk" else 6)
     u = np.arange(n) / n
     s = np.zeros(n)
     for k in range(1, 160):  # a periodic sum of waves: streaks of every width

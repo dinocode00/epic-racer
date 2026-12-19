@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { blenderModel } from '../../render/rigged.ts';
 import {
   G,
   V,
@@ -1168,57 +1167,39 @@ export interface Head {
 
 export function buildHead(): Head {
   const g = new THREE.Group();
-  // His head as MakeHuman makes it (tools/blender/grandpa_head.py), if the model loaded: the
-  // face, eyes, ears and hair, with a "smile" morph. Otherwise the one sculpted here.
-  const model = blenderModel('grandpaHead');
-  // The meshes with the smile morph (a model's mesh comes as one per material).
-  let faces: THREE.Mesh[];
-  let top: THREE.Mesh | null = null;
-  let eyeG: THREE.Object3D | null = null;
-  if (model) {
-    const mh = model.scene.clone(true);
-    g.add(mh);
-    faces = [];
-    mh.traverse((o) => {
-      const m = o as THREE.Mesh;
-      if (m.isMesh && m.morphTargetDictionary?.smile !== undefined) faces.push(m);
-    });
-  } else {
-    const maps = skinMaps();
-    // Skin: a soft sheen at grazing angles stands in for light through the skin.
-    const skin = new THREE.MeshPhysicalMaterial({
-      map: maps.map,
-      bumpMap: maps.bump,
-      bumpScale: 1.8,
-      roughness: 0.58,
-      vertexColors: true,
-      sheen: 0.35,
-      sheenRoughness: 0.55,
-      sheenColor: new THREE.Color(0xff9c84),
-    });
-    // Eyelids: matched to the shaded skin in the eye sockets.
-    const plainSkin = new THREE.MeshStandardMaterial({
-      color: 0xa5705c,
-      roughness: 0.62,
-      bumpMap: leatherBump(),
-      bumpScale: 0.3,
-    });
-    const earSkin = new THREE.MeshStandardMaterial({ color: 0xbc8470, roughness: 0.6 });
-    const face = headMesh(skin);
-    faces = [face];
-    g.add(face);
-    eyeG = eyes(plainSkin);
-    g.add(eyeG);
-    g.add(brows());
-    for (const s of [-1, 1]) {
-      const e = ear(s, earSkin);
-      e.position.set(s * 0.075, -0.006, -0.014);
-      e.rotation.set(0.12, s * 0.28, s * -0.05);
-      g.add(e);
-    }
-    top = crownHair();
-    g.add(hair(), top);
+  const maps = skinMaps();
+  // Skin: a soft sheen at grazing angles stands in for light through the skin.
+  const skin = new THREE.MeshPhysicalMaterial({
+    map: maps.map,
+    bumpMap: maps.bump,
+    bumpScale: 1.8,
+    roughness: 0.58,
+    vertexColors: true,
+    sheen: 0.35,
+    sheenRoughness: 0.55,
+    sheenColor: new THREE.Color(0xff9c84),
+  });
+  // Eyelids: matched to the shaded skin in the eye sockets.
+  const plainSkin = new THREE.MeshStandardMaterial({
+    color: 0xa5705c,
+    roughness: 0.62,
+    bumpMap: leatherBump(),
+    bumpScale: 0.3,
+  });
+  const earSkin = new THREE.MeshStandardMaterial({ color: 0xbc8470, roughness: 0.6 });
+  const face = headMesh(skin);
+  g.add(face);
+  const eyeG = eyes(plainSkin);
+  g.add(eyeG);
+  g.add(brows());
+  for (const s of [-1, 1]) {
+    const e = ear(s, earSkin);
+    e.position.set(s * 0.075, -0.006, -0.014);
+    e.rotation.set(0.12, s * 0.28, s * -0.05);
+    g.add(e);
   }
+  const top = crownHair();
+  g.add(hair(), top);
   // Worn loose and pushed back: front up off the forehead, the back down on the nape.
   const cap = trucker();
   cap.rotation.x = -0.3;
@@ -1228,25 +1209,24 @@ export function buildHead(): Head {
     if ((o as THREE.Mesh).isMesh) o.castShadow = o.receiveShadow = true;
   });
   void white;
-  const lowers = (eyeG?.userData.lowers ?? []) as THREE.Object3D[];
+  const lowers = eyeG.userData.lowers as THREE.Object3D[];
   // (Objects in userData would be serialised when the head is copied.)
-  if (eyeG) delete eyeG.userData.lowers;
-
+  delete eyeG.userData.lowers;
   const capRest = { position: cap.position.clone(), quaternion: cap.quaternion.clone() };
   const make = (mp: <T extends THREE.Object3D>(o: T) => T): Head => {
-    const F = faces.map(mp),
-      T = top && mp(top),
+    const F = mp(face),
+      T = mp(top),
       L = lowers.map(mp);
     return {
       group: mp(g),
       cap: mp(cap),
       capRest,
       setSmile(k) {
-        for (const f of F) f.morphTargetInfluences![f.morphTargetDictionary?.smile ?? 0] = k;
+        F.morphTargetInfluences![0] = k;
         for (const l of L) l.rotation.x = -0.22 * k;
       },
       setHatOff(k) {
-        if (T) T.morphTargetInfluences![0] = k;
+        T.morphTargetInfluences![0] = k;
       },
       // A copy of a copy: map the originals to this head's objects, then on to the new copy.
       rebind: (mp2) => make((o) => mp2(mp(o))),
