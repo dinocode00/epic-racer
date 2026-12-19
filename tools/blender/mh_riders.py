@@ -133,7 +133,7 @@ def _create(spec):
     for k in ("gender", "muscle", "weight", "height", "cupsize"):
         if k in spec:
             macro[k] = spec[k]
-    macro["age"] = 0.5  # 25 years
+    macro["age"] = spec.get("age", 0.5)  # 0.5 is 25 years, 1.0 is 90
     macro["race"] = {"asian": 0.0, "caucasian": 1.0, "african": 0.0}
     body = HumanService.create_human(macro_detail_dict=macro, scale=0.1)
     tdir = LocationService.get_mpfb_data("targets")

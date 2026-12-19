@@ -22,6 +22,7 @@ is rebuilt from scratch by one command and the script is the source of truth.
 | `nitemare.py` | `apps/game/src/render/models/nitemare.glb` (Westley's Hot Wheel, a red race coupe) | `apps/game/src/render/blenderVehicles.ts` |
 | `rose.py` | `apps/game/src/render/models/rose.glb` (Rose's Hot Wheel, a purple sports coupe) | `apps/game/src/render/blenderVehicles.ts` |
 | `whitehorse.py` | `apps/game/src/render/models/whitehorse.glb` (Kirk & Pam: a white horse and the two of them riding it, as MakeHuman people from `mh_riders.py`) | `apps/game/src/render/rigged.ts` |
+| `grandpa_head.py` | `apps/game/src/render/models/grandpa-head.glb` (Grandpa's head: a MakeHuman 70-year-old with painted skin, grey hair and a smile morph) | `apps/game/src/farm/grandpa/head.ts` |
 | `buildings.py --what vehicle-<id> --normalize` | `apps/game/src/render/models/ao/<id>.jpg` + `.json` (each code-built vehicle; for the Blender-built ones, their stand-ins) | `apps/game/src/render/vehicleAo.ts` |
 | `grandpa.py` | `apps/game/src/farm/grandpa/skin.json` (skin weights) | `apps/game/src/farm/grandpa/skin.ts` |
 | `buildings.py` | `apps/game/src/farm/buildingsAo.jpg` + `.json` (baked soft shadows) | `apps/game/src/farm/buildingsAo.ts` |
@@ -61,7 +62,9 @@ curl -L -o /tmp/mpfb.zip "https://extensions.blender.org/download/sha256:c075b3e
 `mh_look.py` paints their skin, faces and hair. `--riders painted` builds the earlier riders
 with faces painted by the game (`apps/game/src/render/riderFaces.ts`) instead.
 
-Grandpa is still built by the game's code; Blender only works out how his clothes bend.
+Grandpa is built by the game's code, except his head: `grandpa_head.py` makes it with MakeHuman
+(needs MPFB too) into `apps/game/src/render/models/grandpa-head.glb`, which `farm/grandpa/head.ts`
+sets under his cap. Blender also works out how his clothes bend (`grandpa.py`).
 After changing his meshes, export him from the game first, then redo the weights:
 
 ```sh

@@ -12,6 +12,7 @@ import corollaGlb from './models/corolla.glb?url';
 import deloreanGlb from './models/delorean.glb?url';
 import landcruiserGlb from './models/landcruiser.glb?url';
 import mach5Glb from './models/mach5.glb?url';
+import grandpaHeadGlb from './models/grandpa-head.glb?url';
 import mysteryGlb from './models/mystery.glb?url';
 import nazgulGlb from './models/nazgul.glb?url';
 import nitemareGlb from './models/nitemare.glb?url';
@@ -62,6 +63,7 @@ export async function preloadRigged(): Promise<void> {
     ['nitemare', nitemareGlb],
     ['rose', roseGlb],
     ['whitehorse', whitehorseGlb],
+    ['grandpaHead', grandpaHeadGlb],
   ] as const;
   // Download them all at once, then parse one at a time (in order, as before).
   const downloads = files.map(([, url]) => download(url));

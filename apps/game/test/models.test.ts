@@ -6,7 +6,7 @@ function gltfJson(path: string): {
   animations: { name: string; channels: unknown[] }[];
   skins: { joints: number[] }[];
   materials: { name: string }[];
-  meshes: { name: string }[];
+  meshes: { name: string; extras?: { targetNames?: string[] } }[];
 } {
   const b = readFileSync(new URL(path, import.meta.url));
   expect(b.toString('latin1', 0, 4)).toBe('glTF');
@@ -148,5 +148,15 @@ describe('Blender tractors (tools/blender/tractors.py)', () => {
   it('carries its baked shading as vertex colour on every part', () => {
     for (const m of g.meshes)
       for (const p of m.primitives) expect(p.attributes.COLOR_0, m.name).toBeDefined();
+  });
+});
+
+describe('Blender Grandpa head (tools/blender/grandpa_head.py)', () => {
+  const g = gltfJson('../src/render/models/grandpa-head.glb');
+
+  it('has the head (with the smile the game turns on) and his hair', () => {
+    const head = g.meshes.find((m) => m.name === 'MH_grandpa_head');
+    expect(head?.extras?.targetNames).toEqual(['smile']);
+    expect(g.meshes.map((m) => m.name)).toContain('MH_grandpa_hair');
   });
 });
