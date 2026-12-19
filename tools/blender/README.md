@@ -21,8 +21,7 @@ is rebuilt from scratch by one command and the script is the source of truth.
 | `chevy.py` | `apps/game/src/render/models/chevy.glb` (grandpa's 1988-93 Chevy C1500 pickup) | `apps/game/src/render/blenderVehicles.ts` |
 | `nitemare.py` | `apps/game/src/render/models/nitemare.glb` (Westley's Hot Wheel, a red race coupe) | `apps/game/src/render/blenderVehicles.ts` |
 | `rose.py` | `apps/game/src/render/models/rose.glb` (Rose's Hot Wheel, a purple sports coupe) | `apps/game/src/render/blenderVehicles.ts` |
-| `whitehorse.py` | `apps/game/src/render/models/whitehorse.glb` (Kirk & Pam: a white horse and the two of them riding it) | `apps/game/src/render/rigged.ts` |
-| `whitehorse.py --riders mpfb` | `apps/game/src/render/models/whitehorse-mpfb.glb` (a draft: Kirk & Pam as MakeHuman people, from `mh_riders.py`; shown with `?riders=mpfb`) | `apps/game/src/render/rigged.ts` |
+| `whitehorse.py` | `apps/game/src/render/models/whitehorse.glb` (Kirk & Pam: a white horse and the two of them riding it, as MakeHuman people from `mh_riders.py`) | `apps/game/src/render/rigged.ts` |
 | `buildings.py --what vehicle-<id> --normalize` | `apps/game/src/render/models/ao/<id>.jpg` + `.json` (each code-built vehicle; for the Blender-built ones, their stand-ins) | `apps/game/src/render/vehicleAo.ts` |
 | `grandpa.py` | `apps/game/src/farm/grandpa/skin.json` (skin weights) | `apps/game/src/farm/grandpa/skin.ts` |
 | `buildings.py` | `apps/game/src/farm/buildingsAo.jpg` + `.json` (baked soft shadows) | `apps/game/src/farm/buildingsAo.ts` |
@@ -47,19 +46,20 @@ python3 -m venv .tools/blender && .tools/blender/bin/pip install bpy   # once (a
 Add `--preview some/dir` to also render pictures of the rest pose and of each clip with
 Blender's own renderer, which is the quick way to check a change before opening the game.
 
-### MakeHuman riders (draft)
+### MakeHuman riders
 
 `mh_riders.py` makes Kirk and Pam from [MPFB](https://extensions.blender.org/add-ons/mpfb/),
 the MakeHuman plugin for Blender (its base mesh and targets are CC0). Install it into the
-headless Blender once, then build with `--riders mpfb`:
+headless Blender once before building `whitehorse.py`:
 
 ```sh
 curl -L -o /tmp/mpfb.zip "https://extensions.blender.org/download/sha256:c075b3e9b94b8e5556a5f03f4653602d02ea306de08126e8f55ed6dee28a2dad/add-on-mpfb-v2.0.18.zip?repository=%2Fapi%2Fv1%2Fextensions%2F&blender_version_min=4.2.0"
 .tools/blender/bin/python -c "import bpy; bpy.ops.extensions.package_install_files(filepath='/tmp/mpfb.zip', repo='user_default', enable_on_install=True); bpy.ops.wm.save_userpref()"
-.tools/blender/bin/python tools/blender/whitehorse.py -- apps/game/src/render/models/whitehorse-mpfb.glb --riders mpfb
+.tools/blender/bin/python tools/blender/whitehorse.py -- apps/game/src/render/models/whitehorse.glb
 ```
 
-Open the game with `?riders=mpfb` in the address to see them instead of the painted riders.
+`mh_look.py` paints their skin, faces and hair. `--riders painted` builds the earlier riders
+with faces painted by the game (`apps/game/src/render/riderFaces.ts`) instead.
 
 Grandpa is still built by the game's code; Blender only works out how his clothes bend.
 After changing his meshes, export him from the game first, then redo the weights:

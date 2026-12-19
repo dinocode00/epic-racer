@@ -65,24 +65,27 @@ describe('Blender Kirk & Pam (tools/blender/whitehorse.py)', () => {
   });
 
   it('uses only material names the game knows how to dress (render/rigged.ts)', () => {
+    // mh_*: the MakeHuman riders' own textured materials (tools/blender/mh_riders.py), kept as
+    // the model has them
     const known = [
-      'blonde_hair',
       'boot',
-      'brown_hair',
       'coat',
       'dark',
       'denim',
       'eye',
-      'face_kirk',
-      'face_pam',
       'hair',
       'hoof',
       'leather',
       'mane',
+      'mh_eye_kirk',
+      'mh_eye_pam',
+      'mh_hair_kirk',
+      'mh_hair_pam',
+      'mh_skin_kirk',
+      'mh_skin_pam',
+      'mh_teeth',
       'saddle',
       'shirt',
-      'skin',
-      'skin_pam',
       'sneaker',
       'steel',
     ];

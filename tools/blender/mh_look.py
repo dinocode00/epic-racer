@@ -34,8 +34,8 @@ LOOK = {
         nose_red=0.3,
     ),
     "pam": dict(
-        skin=(0.95, 0.78, 0.67),
-        blush=(0.93, 0.6, 0.56),
+        skin=(0.9, 0.7, 0.56),  # lightly tanned
+        blush=(0.88, 0.55, 0.47),
         blush_amount=0.35,
         lips=(0.76, 0.5, 0.44),
         brow=(0.58, 0.43, 0.27),
@@ -63,10 +63,10 @@ def hair_margin(p, who, eye_z, eye_y, part_x):
     x, y, z = p[:, 0], p[:, 1], p[:, 2]
     back = y - eye_y  # 0 at the eyes, about 0.19 at the back of the head
     if who == "kirk":
-        front, side, nape = eye_z + 0.071, eye_z + 0.03, eye_z - 0.075
+        front, side, nape = eye_z + 0.071, eye_z - 0.008, eye_z - 0.075
         front = front - 0.006 * np.exp(-((x / 0.03) ** 2))  # a little widow's peak
     else:
-        front, side, nape = eye_z + 0.07, eye_z + 0.022, eye_z - 0.1
+        front, side, nape = eye_z + 0.07, eye_z - 0.015, eye_z - 0.1
         # hair swept across from the parting comes a little lower on the far side of the forehead
         front = front - 0.008 * smooth((x - part_x) / 0.08)
     line = np.where(
@@ -353,6 +353,37 @@ def long_hair(body, joints, rnd_seed=3):
             up=along_up,
             uv=(1, 2),
         )
+    # loose locks left out of the ponytail, framing her face: rooted under the hair at the
+    # temples, down past the cheeks in front of the ears to the jaw, lying just off the skin
+    def hug(p, gap):
+        loc, nrm, _i, _d = bvh.find_nearest(p)
+        return p if loc is None else loc + nrm * gap
+
+    bm.verts.ensure_lookup_table()
+    face_from = len(bm.verts)
+    for s in (-1, 1):
+        for k in range(4):
+            a = k / 3.0
+            out = side * s
+            f0 = 0.055 - 0.025 * a  # the front lock nearest the face, the others further back
+            pts = [
+                hug(c + fwd * f0 + out * 0.06 + up * 0.06, -0.004),  # root, under the hair
+                hug(c + fwd * f0 + out * 0.07 + up * 0.025, 0.007),
+                hug(c + fwd * (f0 + 0.004) + out * 0.07 + up * -0.015, 0.008),
+                hug(c + fwd * (f0 + 0.006) + out * 0.068 + up * -0.06, 0.008),
+                hug(c + fwd * (f0 + 0.004) + out * 0.064 + up * (-0.095 - 0.01 * a), 0.01),
+                hug(c + fwd * f0 + out * 0.06 + up * (-0.12 - 0.012 * a + rnd.uniform(-0.006, 0.006)), 0.012),
+            ]
+            w = rnd.uniform(0.009, 0.012)
+            kit.tube(
+                bm,
+                pts,
+                [dict(t=0, w=w * 0.6, h=w * 0.5), dict(t=0.25, w=w, h=w * 0.7), dict(t=0.7, w=w * 0.9, h=w * 0.6), dict(t=1, w=0.0015, h=0.0015)],
+                segs=18,
+                around=7,
+                up=out,
+                uv=(1, 1),
+            )
     for f in bm.faces:
         f.smooth = True
-    return bm, path
+    return bm, path, face_from

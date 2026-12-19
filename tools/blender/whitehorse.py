@@ -1,14 +1,15 @@
 """Kirk & Pam: a white horse carrying the two of them, built, rigged and animated in Blender.
 
-Run headless:  python tools/blender/whitehorse.py -- OUT.glb [--preview DIR [--faces]] [--riders mpfb]
-(needs `pip install bpy`; see tools/blender/README.md). --riders mpfb swaps the painted riders for
-a draft of MakeHuman people (mh_riders.py; needs the MPFB extension).
+Run headless:  python tools/blender/whitehorse.py -- OUT.glb [--preview DIR [--faces]] [--riders painted]
+(needs `pip install bpy` and the MPFB extension; see tools/blender/README.md). The riders are
+MakeHuman people (mh_riders.py); --riders painted builds the earlier, simpler riders with
+painted-on faces instead.
 
 The horse is the Nazgûl's (tools/blender/nazgul.py) in a white coat with a cream mane and tail,
 under a long brown leather saddle with room for two. Kirk sits up front holding the reins:
 short brown hair, a broad, round face and a big smile. Pam sits behind him with her arms round
-his waist and her chin on his right shoulder, her head by his: blonde hair parted in the middle
-and swept back off her face, long down her back (it streams out behind her at a gallop), a
+his waist and her chin on his right shoulder, her head by his: blonde hair parted on one side
+swept back, loose locks framing her face, long down her back (it streams out behind her at a gallop), a
 slimmer face and a gentle smile. His eyes are blue, hers green; both wear white T-shirts and blue jeans.
 Their faces follow a photo of them. Pam's face is seen from the horse's right and from ahead.
 
@@ -35,7 +36,7 @@ OUT = argv[0] if argv else "whitehorse.glb"
 PREVIEW = argv[argv.index("--preview") + 1] if "--preview" in argv else None
 # The riders: "painted" (cartoon heads with faces the game paints on) or "mpfb" (a draft:
 # MakeHuman people, from mh_riders.py).
-RIDERS = argv[argv.index("--riders") + 1] if "--riders" in argv else "painted"
+RIDERS = argv[argv.index("--riders") + 1] if "--riders" in argv else "mpfb"
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene

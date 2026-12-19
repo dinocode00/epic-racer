@@ -319,12 +319,12 @@ def _regions(body, spec):
     def hair_w(P):
         """How much hair grows at rest positions P (n, 3): eased in from a centimetre under the
         hairline (so the hair's edge is a smooth curve), thicker on top, none on the ears (it
-        thins out over 1.5 cm round them) nor on Pam's parting."""
+        thins out within 8 mm of them) nor on Pam's parting."""
         m = mh_look.hair_margin(P, spec["who"], eye_z, eye_y, part_x)
         top = mh_look.smooth((P[:, 2] - eye_z - 0.03) / 0.08)
         ear = np.array([ear_tree.find(V(p))[2] if ears else 1.0 for p in P])
         g = mh_look.part_groove(P, spec["who"], eye_z, eye_y, part_x)
-        return mh_look.smooth((m + 0.012) / 0.02) * (0.55 + 0.45 * top) * mh_look.smooth(ear / 0.015) * g
+        return mh_look.smooth((m + 0.012) / 0.02) * (0.55 + 0.45 * top) * mh_look.smooth(ear / 0.008) * g
 
     w_all = hair_w(co_np)
 
@@ -693,7 +693,7 @@ def build(who, at, materials, kirk_front=None):
         ob.vertex_groups.new(name=g.name)
     objs.append(ob)
     if who == "pam":
-        bm_, pts = mh_look.long_hair(body, joints)
+        bm_, pts, face_from = mh_look.long_hair(body, joints)
         joints["hair"] = pts
         mesh = bpy.data.meshes.new("MH_pam_long_hair")
         bm_.to_mesh(mesh)
@@ -715,7 +715,7 @@ def build(who, at, materials, kirk_front=None):
                 if best is None or d < best:
                     best, along = d, (acc + t * L) / total
                 acc += L
-            w_head = 1 - smooth((along - 0.15) / 0.2)
+            w_head = 1.0 if v.index >= face_from else 1 - smooth((along - 0.15) / 0.2)
             w2 = smooth((along - 0.55) / 0.35)
             w1 = max(0.0, 1 - w_head - w2)
             for n, w in (("head", w_head), ("w_hair1", w1), ("w_hair2", w2)):

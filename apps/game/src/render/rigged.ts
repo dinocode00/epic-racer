@@ -20,7 +20,6 @@ import roseGlb from './models/rose.glb?url';
 import pumpkinsGlb from './models/pumpkins.glb?url';
 import tractorsGlb from './models/tractors.glb?url';
 import whitehorseGlb from './models/whitehorse.glb?url';
-import whitehorseMpfbGlb from './models/whitehorse-mpfb.glb?url';
 import { wraithCloak } from './nazgul.ts';
 
 /**
@@ -44,17 +43,6 @@ async function download(url: string): Promise<ArrayBuffer | Error> {
   }
 }
 
-/**
- * Drafts of Kirk & Pam's riders to compare, chosen with ?riders= in the page's address:
- * "mpfb" for MakeHuman people (tools/blender/mh_riders.py). Without it, the painted riders.
- */
-const RIDER_DRAFTS: Record<string, string> = { mpfb: whitehorseMpfbGlb };
-function whitehorseUrl(): string {
-  const pick =
-    typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('riders');
-  return (pick && RIDER_DRAFTS[pick]) || whitehorseGlb;
-}
-
 /** Parse the models once, before any vehicle is built. Never throws. */
 export async function preloadRigged(): Promise<void> {
   if (loaded.size) return;
@@ -73,7 +61,7 @@ export async function preloadRigged(): Promise<void> {
     ['chevy', chevyGlb],
     ['nitemare', nitemareGlb],
     ['rose', roseGlb],
-    ['whitehorse', whitehorseUrl()],
+    ['whitehorse', whitehorseGlb],
   ] as const;
   // Download them all at once, then parse one at a time (in order, as before).
   const downloads = files.map(([, url]) => download(url));
