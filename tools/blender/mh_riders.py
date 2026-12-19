@@ -18,7 +18,10 @@ import os
 import addon_utils
 import bmesh
 import bpy
+import numpy as np
 from mathutils import Matrix, Vector
+
+import mh_look
 
 V = Vector
 
@@ -42,32 +45,85 @@ def smooth(x):
 # ---------------------------------------------------------------- the people
 
 
+# Shapes from MakeHuman's targets, after a photo of the two of them (see mh_look.py).
 KIRK = dict(
     who="kirk",
     gender=1.0,
-    muscle=0.62,
-    weight=0.45,
+    muscle=0.6,
+    weight=0.55,
     height=0.55,
     targets={
-        "expression/units/caucasian/mouth-corner-puller": 0.75,
-        "expression/units/caucasian/eye-left-slit": 0.05,
-        "expression/units/caucasian/eye-right-slit": 0.05,
-        "head/head-round": 0.35,
+        # a round, broad face with full cheeks and a rounded chin
+        "head/head-round": 0.25,
+        "head/head-square": 0.3,
+        "head/head-fat-incr": 0.1,
+        "cheek/l-cheek-volume-incr": 0.2,
+        "cheek/r-cheek-volume-incr": 0.2,
+        "chin/chin-width-incr": 0.35,
+        "chin/chin-height-decr": 0.2,
+        "forehead/forehead-scale-vert-incr": 0.2,
+        # a broad nose, rounded at the tip
+        "nose/nose-scale-horiz-incr": 0.35,
+        "nose/nose-point-width-incr": 0.45,
+        "nose/nose-flaring-incr": 0.3,
+        "nose/nose-volume-incr": 0.25,
+        # a wide, open, toothy smile, and eyes narrowed by it
+        "mouth/mouth-scale-horiz-incr": 0.25,
+        "expression/units/caucasian/mouth-corner-puller": 0.95,
+        "expression/units/caucasian/mouth-open": 0.1,
+        "expression/units/caucasian/mouth-upward-retraction": 0.7,
+        "expression/units/caucasian/eye-left-slit": 0.35,
+        "expression/units/caucasian/eye-right-slit": 0.35,
+        # smaller, lower-lidded eyes with smile-lifted cheeks under them; a grown-up face
+        "eyes/l-eye-scale-decr": 0.15,
+        "eyes/r-eye-scale-decr": 0.15,
+        "eyes/l-eye-height2-decr": 0.25,
+        "eyes/r-eye-height2-decr": 0.25,
+        "eyes/l-eye-bag-incr": 0.3,
+        "eyes/r-eye-bag-incr": 0.3,
+        "head/head-age-incr": 0.3,
+        "ears/l-ear-wing-incr": 0.25,
+        "ears/r-ear-wing-incr": 0.25,
     },
 )
 PAM = dict(
     who="pam",
     gender=0.0,
     muscle=0.45,
-    weight=0.4,
-    height=0.4,
+    weight=0.38,
+    height=0.45,
     cupsize=0.5,
     targets={
-        "expression/units/caucasian/mouth-corner-puller": 0.65,
+        # a longer oval face: high cheekbones, slim cheeks, a narrow, pointed chin
+        "head/head-oval": 0.6,
+        "head/head-scale-vert-incr": 0.25,
+        "head/head-scale-horiz-decr": 0.15,
+        "eyes/l-eye-scale-decr": 0.35,
+        "eyes/r-eye-scale-decr": 0.35,
+        "eyes/l-eye-height2-decr": 0.35,
+        "eyes/r-eye-height2-decr": 0.35,
+        "head/head-age-incr": 0.2,
+        "forehead/forehead-scale-vert-incr": 0.25,
+        "cheek/l-cheek-bones-incr": 0.45,
+        "cheek/r-cheek-bones-incr": 0.45,
+        "cheek/l-cheek-volume-decr": 0.3,
+        "cheek/r-cheek-volume-decr": 0.3,
+        "chin/chin-width-decr": 0.35,
+        "chin/chin-prominent-incr": 0.3,
+        # a slim, straight nose
+        "nose/nose-scale-horiz-decr": 0.25,
+        "nose/nose-scale-vert-incr": 0.2,
+        "nose/nose-point-width-decr": 0.2,
+        # thin lips in a gentle, closed smile; eyes smiling a little
+        "mouth/mouth-upperlip-height-decr": 0.3,
+        "mouth/mouth-lowerlip-volume-decr": 0.25,
+        "expression/units/caucasian/mouth-corner-puller": 0.6,
+        "expression/units/caucasian/eye-left-slit": 0.3,
+        "expression/units/caucasian/eye-right-slit": 0.3,
         "expression/units/caucasian/eyebrows-left-inner-up": 0.15,
         "expression/units/caucasian/eyebrows-right-inner-up": 0.15,
-        "head/head-oval": 0.55,
     },
+    part_x=-0.03,  # her parting, on her right (MakeHuman's +x is her left)
 )
 
 
@@ -183,11 +239,13 @@ def _regions(body, spec):
     keep = set(body_vs)
     eyes = {"l": set(_group_verts(body, "helper-l-eye")), "r": set(_group_verts(body, "helper-r-eye"))}
     lashes = set()
-    if spec["who"] == "pam":
-        for g in body.vertex_groups:
-            if g.name.startswith("helper-") and "eyelashes" in g.name:
-                lashes |= set(_group_verts(body, g.name))
-    keep |= eyes["l"] | eyes["r"] | lashes
+    for g in body.vertex_groups:
+        if g.name.startswith("helper-") and "eyelashes" in g.name:
+            lashes |= set(_group_verts(body, g.name))
+    teeth = set()
+    if spec["who"] == "kirk":  # his smile shows his teeth
+        teeth = set(_group_verts(body, "helper-upper-teeth")) | set(_group_verts(body, "helper-lower-teeth"))
+    keep |= eyes["l"] | eyes["r"] | lashes | teeth
 
     def classify(p, arm):
         if p.z < ankle_z and abs(p.x) > 0.03:
@@ -205,30 +263,16 @@ def _regions(body, spec):
 
     PUFF = {"shirt": 0.005, "jeans": 0.0035, "shoes": 0.007}
 
-    def hairline(p):
-        """How far above the hairline p is (m): high over the forehead, lower over the temples,
-        down to the nape at the back."""
-        back = p.y - eye_y  # 0 at the eyes, about 0.19 at the back of the head
-        if spec["who"] == "kirk":
-            front, side, nape = eye_z + 0.072, eye_z + 0.03, eye_z - 0.075
-        else:
-            front, side, nape = eye_z + 0.07, eye_z + 0.025, eye_z - 0.1
-        front -= 0.006 * math.exp(-((p.x / 0.03) ** 2))  # a little widow's peak
-        if back < 0.0:
-            line = front
-        elif back < 0.07:
-            line = front + (side - front) * smooth(back / 0.07)
-        elif back < 0.11:
-            line = side
-        else:
-            line = side + (nape - side) * smooth((back - 0.11) / 0.05)
-        return p.z - line
+    part_x = spec.get("part_x", 0.0)
+    co_np = np.array([tuple(c) for c in co])
+    margin = mh_look.hair_margin(co_np, spec["who"], eye_z, eye_y, part_x)
+    groove = mh_look.part_groove(co_np, spec["who"], eye_z, eye_y, part_x)
 
     ear = _texture_mask("mpfb_ears.jpg")
     lips = _texture_mask("mpfb_lips.jpg")
     uv = me.uv_layers[0].data
 
-    names = ["skin", "lips", "shirt", "jeans", "shoes", "eye.l", "eye.r", "lash"]
+    names = ["skin", "lips", "shirt", "jeans", "shoes", "eye.l", "eye.r", "lash", "teeth"]
     for name in names:
         me.materials.append(bpy.data.materials.get("mh_" + name) or bpy.data.materials.new("mh_" + name))
     puff = [0.0] * len(co)
@@ -243,6 +287,9 @@ def _regions(body, spec):
             continue
         if all(i in lashes for i in vs):
             poly.material_index = names.index("lash")
+            continue
+        if all(i in teeth for i in vs):
+            poly.material_index = names.index("teeth")
             continue
         if not all(i in keep for i in vs):
             continue
@@ -262,44 +309,40 @@ def _regions(body, spec):
 
     gp = body.vertex_groups.new(name="puff")
     hair = body.vertex_groups.new(name="hair")
-    ear_co = [co[i] for i in ears]
+    from mathutils.kdtree import KDTree
 
-    def ear_clear(p):
-        # how far from the ears (eased over 1.5 cm), so the hair thins out round them smoothly
-        return smooth(min(((p - e).length for e in ear_co), default=1.0) / 0.015)
+    ear_tree = KDTree(max(1, len(ears)))
+    for k, i in enumerate(ears):
+        ear_tree.insert(co[i], k)
+    ear_tree.balance()
+
+    def hair_w(P):
+        """How much hair grows at rest positions P (n, 3): eased in from a centimetre under the
+        hairline (so the hair's edge is a smooth curve), thicker on top, none on the ears (it
+        thins out over 1.5 cm round them) nor on Pam's parting."""
+        m = mh_look.hair_margin(P, spec["who"], eye_z, eye_y, part_x)
+        top = mh_look.smooth((P[:, 2] - eye_z - 0.03) / 0.08)
+        ear = np.array([ear_tree.find(V(p))[2] if ears else 1.0 for p in P])
+        g = mh_look.part_groove(P, spec["who"], eye_z, eye_y, part_x)
+        return mh_look.smooth((m + 0.012) / 0.02) * (0.55 + 0.45 * top) * mh_look.smooth(ear / 0.015) * g
+
+    w_all = hair_w(co_np)
 
     for i in keep:
         if puff[i]:
             gp.add([i], puff[i] / 0.01, "REPLACE")  # a weight of 1 is a centimetre
-        if co[i].z > eye_z - 0.2 and i not in eyes["l"] and i not in eyes["r"] and i not in lashes:
-            m = hairline(co[i])
-            if m > -0.012:
-                # thicker on top; eased in from a centimetre under the line, so the shell's edge
-                # sinks under the skin in a smooth curve. None on the ears.
-                top = smooth((co[i].z - eye_z - 0.03) / 0.08)
-                w = max(0.001, smooth((m + 0.012) / 0.02)) * (0.55 + 0.45 * top) * ear_clear(co[i])
-                hair.add([i], w, "REPLACE")
+        if co[i].z > eye_z - 0.2 and i in body_vs:
+            if margin[i] > -0.08:  # well past the hairline: the shell is cut smoothly inside this
+                hair.add([i], max(w_all[i], 0.001), "REPLACE")
 
-    # eyebrows: for each, the skin vertices it lies on, from the bridge of the nose outwards
-    face_vs = [i for i in keep if head_w(i) > 0.5 and co[i].y < eye_y - 0.005 and abs(co[i].z - eye_z - 0.025) < 0.02]
-    brows = []
-    for eye in ("l-eye", "r-eye"):
-        ex = J[eye].x
-        out = 1 if ex > 0 else -1
-        row = []
-        for k in range(9):
-            t = k / 8
-            x = ex + out * (-0.019 + 0.05 * t)
-            z = eye_z + 0.021 + 0.008 * math.sin(math.pi * min(1.0, t * 1.25)) - 0.005 * t
-            i = min(face_vs, key=lambda i: (co[i].x - x) ** 2 + (co[i].z - z) ** 2 + 0.05 * (co[i].y - eye_y + 0.03) ** 2)
-            row.append((i, t))
-        brows.append(row)
-    orig = me.attributes.new("orig", "INT", "POINT")
-    orig.data.foreach_set("value", list(range(len(me.vertices))))
+    # where each vertex is now, for painting the skin and combing the hair after posing
+    rest = me.attributes.new("rest", "FLOAT_VECTOR", "POINT")
+    rest.data.foreach_set("vector", co_np.ravel())
     show = body.vertex_groups.new(name="show")
     show.add(list(keep), 1.0, "REPLACE")
     body.modifiers["Hide helpers"].vertex_group = "show"
-    return names, brows
+    face = dict(eye_z=eye_z, eye_y=eye_y, eye_x=abs(J["l-eye"].x), part_x=part_x, hair_w=hair_w)
+    return names, face
 
 
 # ---------------------------------------------------------------- posing
@@ -451,11 +494,13 @@ def _freeze(body, rig):
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 
 
-def _shell(body, group, thick, inset, rough=0.0):
-    """A shell grown out of the skin faces whose vertices are all in group: the faces copied,
-    subdivided once (so the edge is a fine curve, not the body's coarser zigzag), and each vertex
-    moved out along its normal by thick * weight - inset (so the edge sinks under the skin).
-    Returns a bmesh that keeps the body's vertex groups (its deform layer), weights included."""
+def _shell(body, group, thick, inset, weight):
+    """A shell grown out of the skin faces whose vertices are all in group: the faces copied and
+    subdivided once, each vertex to move out along its normal by thick * weight - inset. Rather
+    than let it sink into the skin at the edge (two near-parallel surfaces cross in a ragged
+    line), it is cut cleanly along the line where it stands 0.8 mm proud of the skin, so the
+    hairline is a smooth curve. Returns a bmesh that keeps the body's vertex groups (its deform
+    layer), weights included."""
     me = body.data
     gi = body.vertex_groups[group].index
     bm = bmesh.new()
@@ -463,15 +508,28 @@ def _shell(body, group, thick, inset, rough=0.0):
     dl = bm.verts.layers.deform.active
     bmesh.ops.delete(bm, geom=[f for f in bm.faces if not all(gi in v[dl] for v in f.verts)], context="FACES_ONLY")
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
-    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=1, use_grid_fill=True, smooth=1.0)
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=2, use_grid_fill=True, smooth=1.0)
+    # how much hair, worked out afresh at each new vertex from where it was on the rest pose
+    rl = bm.verts.layers.float_vector["rest"]
+    verts = list(bm.verts)
+    k = weight(np.array([tuple(v[rl]) for v in verts]))
+    edge = 0.0008
+    val = {v: thick * w - inset for v, w in zip(verts, k)}
+    cut = set()
+    for e in list(bm.edges):
+        a, b = e.verts
+        da, db = val[a] - edge, val[b] - edge
+        if da * db < 0:
+            _e, nv = bmesh.utils.edge_split(e, a, da / (da - db))
+            val[nv] = edge
+            cut.add(nv)
+    for f in list(bm.faces):
+        cv = [v for v in f.verts if v in cut]
+        if len(cv) == 2 and not any(e.other_vert(cv[0]) is cv[1] for e in cv[0].link_edges):
+            bmesh.ops.connect_verts(bm, verts=cv)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if val.get(v, edge) < edge - 1e-6], context="VERTS")
     bm.normal_update()
-    moves = []
-    for v in bm.verts:
-        k = v[dl].get(gi, 0.0)
-        d = thick * k - inset
-        if rough:
-            d += rough * math.sin(v.co.x * 900) * math.sin(v.co.z * 700) * k
-        moves.append(v.normal * d)
+    moves = [v.normal * val.get(v, edge) for v in bm.verts]
     for v, m in zip(bm.verts, moves):
         v.co += m
     for f in bm.faces:
@@ -520,92 +578,6 @@ def _eye_uvs(body, names):
 _EYE_FWD = [V((0, 1, 0))]
 
 
-def _brows(body, brows, up, width):
-    """Eyebrows: a thin flat strip on the skin along each brow's vertices, thick at the inner end,
-    tapering outwards."""
-    me = body.data
-    orig = [0] * len(me.vertices)
-    me.attributes["orig"].data.foreach_get("value", orig)
-    new = {o: i for i, o in enumerate(orig)}
-    bm = bmesh.new()
-    src = {}
-    from mathutils.bvhtree import BVHTree
-
-    bvh = BVHTree.FromObject(body, bpy.context.evaluated_depsgraph_get())
-    for row in brows:
-        row = [(new[i], t) for i, t in row if i in new]
-        pos = [me.vertices[i].co.copy() for i, _ in row]
-        for _ in range(3):  # smooth out the vertices' zigzag, then put it back on the skin
-            pos = [pos[0]] + [(pos[k - 1] + pos[k] * 2 + pos[k + 1]) / 4 for k in range(1, len(pos) - 1)] + [pos[-1]]
-        rings = []
-        for k, ((vi, t), p) in enumerate(zip(row, pos)):
-            loc, n, _f, _d = bvh.find_nearest(p)
-            tan = (pos[min(len(pos) - 1, k + 1)] - pos[max(0, k - 1)]).normalized()
-            u = n.cross(tan).normalized()
-            if u.dot(up) < 0:
-                u = -u
-            w = width * (1 - 0.6 * t) + 0.0012
-            ring = []
-            for off_n, off_u in ((0.0016, 1.0), (0.0016, -1.0), (-0.0004, -1.1), (-0.0004, 1.1)):
-                nv = bm.verts.new(loc + n * off_n + u * (off_u * w + 0.0015 * (1 - t)))
-                src[nv] = vi
-                ring.append(nv)
-            rings.append(ring)
-        for r0, r1 in zip(rings, rings[1:]):
-            for j in range(4):
-                f = bm.faces.new((r0[j], r0[(j + 1) % 4], r1[(j + 1) % 4], r1[j]))
-                f.smooth = True
-        for r in (rings[0], rings[-1]):
-            bm.faces.new(r)
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    return bm, src
-
-
-def _long_hair(body, joints, head_obj_src):
-    """Pam's long hair: a thick sheet from the back of her head down her back, with loose locks
-    on it. Returns (bmesh, {vert: rig bone weights})."""
-    import kit
-
-    from mathutils.bvhtree import BVHTree
-
-    fwd, up = joints["face_fwd"], joints["head_up"]
-    hh, ht = joints["head"]
-    c = hh.lerp(ht, 0.55)  # middle of the skull
-    back = -fwd
-    side = up.cross(fwd).normalized()
-    bvh = BVHTree.FromObject(body, bpy.context.evaluated_depsgraph_get())
-    # It hangs: from the back of her head, down and a little back, lying on her back.
-    pts = [c + back * 0.04 + up * 0.03, c + back * 0.075 - up * 0.06]
-    s3, s2 = joints["spine_03"][0], joints["spine_02"][0]
-    for p in (joints["neck_01"][0] + V((0, -0.1, -0.02)), s3 + V((0, -0.13, 0.02)), s3.lerp(s2, 0.7) + V((0, -0.13, -0.02))):
-        for _ in range(3):
-            loc, nrm, _i, _d = bvh.find_nearest(p)
-            if loc is not None and (p - loc).dot(nrm) < 0.035:
-                p = loc + nrm * 0.035
-        pts.append(p)
-    chest_back = V((0, -1, 0.7)).normalized()
-    bm = bmesh.new()
-    rows = kit.tube(
-        bm,
-        pts,
-        [dict(t=0, w=0.07, h=0.06), dict(t=0.25, w=0.085, h=0.04), dict(t=0.75, w=0.095, h=0.03), dict(t=1, w=0.065, h=0.014)],
-        segs=24,
-        around=16,
-        up=chest_back,
-    )
-    import random
-
-    rnd = random.Random(3)
-    for k in range(11):
-        off = (k - 5) * 0.02
-        lock = [p + V((off * (0.6 + 0.4 * i / 4), 0, 0)) + chest_back * 0.02 for i, p in enumerate(pts)]
-        lock[-1] = lock[-1] + V(((rnd.random() - 0.5) * 0.04, -0.02 * rnd.random(), -0.04 * rnd.random()))
-        kit.tube(bm, lock[1:], [dict(t=0, w=0.016, h=0.009), dict(t=0.8, w=0.014, h=0.008), dict(t=1, w=0.003, h=0.003)], segs=14, around=6, up=chest_back)
-    for f in bm.faces:
-        f.smooth = True
-    return bm, pts
-
-
 def eye_material(name, iris):
     """An eyeball's material: white, with an iris (iris: outer, middle and inner rgb, 0-1) and a
     pupil in the middle of its texture, which _eye_uvs maps onto the front of the eye."""
@@ -642,13 +614,14 @@ def eye_material(name, iris):
 
 def build(who, at, materials, kirk_front=None):
     """Build Kirk or Pam on the horse. at: {"hip": seat point, "hand": where Kirk's fists meet}.
-    materials: name -> bpy material for skin, lips, shirt, denim, shoes, eye, lash, hair, brow.
+    materials: name -> bpy material for shirt, denim, shoes, eye and lash (skin and hair are
+    made here, textured: mh_look.py).
     Returns (objects, joints) - the objects weighted to MakeHuman's bone names, and the world
     positions of the joints the horse rig's rider bones are built on."""
     spec = KIRK if who == "kirk" else PAM
     body, rig = _create(spec)
     _bake_shape(body)
-    names, brows = _regions(body, spec)
+    names, face = _regions(body, spec)
     P = Poser(rig)
     if who == "kirk":
         pose_kirk(P, at)
@@ -669,23 +642,35 @@ def build(who, at, materials, kirk_front=None):
     _puff(body)
     _EYE_FWD[0] = fwd
     _eye_uvs(body, names)
+    me = body.data
 
-    # hair and eyebrows: shells over the scalp and brows
-    hair_bm = _shell(body, "hair", 0.017 if who == "kirk" else 0.011, 0.0035, rough=0.0012 if who == "kirk" else 0.0006)
-    brow_bm, brow_src = _brows(body, brows, joints["head_up"], 0.0042 if who == "kirk" else 0.0032)
+    # the skin, painted (face, hairline, lips...) on the head and neck
+    rest_co = np.zeros(len(me.vertices) * 3)
+    me.attributes["rest"].data.foreach_get("vector", rest_co)
+    rest_co = rest_co.reshape(-1, 3)
+    mat_idx = np.zeros(len(me.polygons), np.int64)
+    me.polygons.foreach_get("material_index", mat_idx)
+    head_z = rest_co[:, 2] > face["eye_z"] - 0.3
+    poly_head = np.array([head_z[list(p.vertices)].any() for p in me.polygons])
+    keep_poly = np.isin(mat_idx, [names.index("skin"), names.index("lips")]) & poly_head
+    lips_path = os.path.join(_mpfb()[2].get_mpfb_data("textures"), "mpfb_lips.jpg")
+    skin = mh_look.skin_material(f"mh_skin_{who}", me, rest_co, keep_poly, who, face, lips_path)
+    hair_mat = mh_look.hair_material(f"mh_hair_{who}", who)
 
-    # materials, in the slot order _regions made
+    # the hair: a shell over the scalp, combed (its texture runs) front to back
+    hair_bm = _shell(body, "hair", 0.017 if who == "kirk" else 0.012, 0.0035, face["hair_w"])
+
     slot = {
-        "skin": materials["skin"],
-        "lips": materials["lips"],
+        "skin": skin,
+        "lips": skin,
         "shirt": materials["shirt"],
         "jeans": materials["denim"],
         "shoes": materials["shoes"],
         "eye.l": materials["eye"],
         "eye.r": materials["eye"],
         "lash": materials["lash"],
+        "teeth": materials.get("teeth") or _teeth(),
     }
-    me = body.data
     for k, n in enumerate(names):
         me.materials[k] = slot[n]
     for p in me.polygons:
@@ -696,41 +681,24 @@ def build(who, at, materials, kirk_front=None):
     mesh = bpy.data.meshes.new(f"MH_{who}_hair")
     hair_bm.to_mesh(mesh)
     hair_bm.free()
-    mesh.materials.append(materials["hair"])
+    mesh.materials.append(hair_mat)
+    ez, ey = face["eye_z"], face["eye_y"]
+    if who == "kirk":  # combed back from the forehead
+        mh_look.flow_uvs(mesh, "rest", (0, ey - 0.12, ez + 0.02), (0, ey + 0.2, ez + 0.06), reps=7, v_scale=3.0)
+    else:  # swept back from the parting to the nape
+        mh_look.flow_uvs(mesh, "rest", (face["part_x"], ey - 0.12, ez + 0.05), (0.0, ey + 0.18, ez - 0.08), reps=7, v_scale=3.0)
     ob = bpy.data.objects.new(mesh.name, mesh)
     bpy.context.scene.collection.objects.link(ob)
     for g in body.vertex_groups:  # the same groups in the same order, so the weights carry over
         ob.vertex_groups.new(name=g.name)
     objs.append(ob)
-    for nm, bm_, src, mat in (("brow", brow_bm, brow_src, materials["brow"]),):
-        if not bm_.faces:
-            continue
-        mesh = bpy.data.meshes.new(f"MH_{who}_{nm}")
-        bm_.verts.index_update()
-        order = [(v.index, src[v]) for v in bm_.verts]
-        bm_.to_mesh(mesh)
-        bm_.free()
-        mesh.materials.append(mat)
-        for p in mesh.polygons:
-            p.material_index = 0
-            p.use_smooth = True
-        ob = bpy.data.objects.new(mesh.name, mesh)
-        bpy.context.scene.collection.objects.link(ob)
-        # copy the body's bone weights onto the shell, vertex by vertex
-        bw = _weights(body)
-        for i, s in order:
-            for g, wt in bw[s].items():
-                if g in ("puff", "hair", "brow", "show") or g.startswith(("helper-", "joint-")):
-                    continue
-                (ob.vertex_groups.get(g) or ob.vertex_groups.new(name=g)).add([i], wt, "REPLACE")
-        objs.append(ob)
     if who == "pam":
-        bm_, pts = _long_hair(body, joints, None)
+        bm_, pts = mh_look.long_hair(body, joints)
         joints["hair"] = pts
         mesh = bpy.data.meshes.new("MH_pam_long_hair")
         bm_.to_mesh(mesh)
         bm_.free()
-        mesh.materials.append(materials["hair"])
+        mesh.materials.append(hair_mat)
         ob = bpy.data.objects.new(mesh.name, mesh)
         bpy.context.scene.collection.objects.link(ob)
         # the top follows her head; down her back, the two hair bones swing it
@@ -747,18 +715,30 @@ def build(who, at, materials, kirk_front=None):
                 if best is None or d < best:
                     best, along = d, (acc + t * L) / total
                 acc += L
-            w_head = 1 - smooth((along - 0.1) / 0.25)
+            w_head = 1 - smooth((along - 0.15) / 0.2)
             w2 = smooth((along - 0.55) / 0.35)
             w1 = max(0.0, 1 - w_head - w2)
             for n, w in (("head", w_head), ("w_hair1", w1), ("w_hair2", w2)):
                 if w > 0.001:
                     groups[n].add([v.index], w, "REPLACE")
         objs.append(ob)
-    # only bone weights remain
+    # only bone weights remain, and no working attributes
     for g in list(body.vertex_groups):
         if g.name in ("puff", "hair", "show") or g.name.startswith(("helper-", "joint-")) or g.name in ("body", "Left", "Right", "Mid", "HelperGeometry", "JointCubes"):
             body.vertex_groups.remove(g)
+    for o in objs:
+        for name in ("rest", "orig"):
+            if name in o.data.attributes:
+                o.data.attributes.remove(o.data.attributes[name])
     return objs, joints
+
+
+def _teeth():
+    m = bpy.data.materials.get("mh_teeth") or bpy.data.materials.new("mh_teeth")
+    m.use_nodes = True
+    m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.92, 0.89, 0.83, 1)
+    m.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.3
+    return m
 
 
 def remap(obj, table):

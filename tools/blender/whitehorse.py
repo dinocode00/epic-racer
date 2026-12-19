@@ -1138,6 +1138,7 @@ os.makedirs(os.path.dirname(os.path.abspath(OUT)), exist_ok=True)
 bpy.ops.export_scene.gltf(
     filepath=OUT,
     export_format="GLB",
+    export_image_format="JPEG" if RIDERS == "mpfb" else "AUTO",  # the riders' 2048px skins
     export_yup=True,
     export_skins=True,
     export_animations=True,
