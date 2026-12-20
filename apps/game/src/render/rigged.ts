@@ -257,6 +257,12 @@ export function whiteHorseRigged(): VehicleModel {
     if (!m.isMesh) return;
     const name = (m.material as THREE.Material).name;
     m.material = mats[name] ?? m.material;
+    // The coat takes the paint the model carries (the face: its muzzle, lids, nostrils).
+    if (name === 'coat' && m.geometry.attributes.color) {
+      const painted = (m.material as THREE.MeshStandardMaterial).clone();
+      painted.vertexColors = true;
+      m.material = painted;
+    }
     m.castShadow = name !== 'mane';
     m.receiveShadow = true;
     // The skeleton moves the mesh well outside its rest-pose bounds.

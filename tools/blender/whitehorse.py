@@ -1,6 +1,6 @@
 """Kirk & Pam: a white horse carrying the two of them, built, rigged and animated in Blender.
 
-Run headless:  python tools/blender/whitehorse.py -- OUT.glb [--preview DIR [--faces]] [--riders painted]
+Run headless:  python tools/blender/whitehorse.py -- OUT.glb [--preview DIR [--faces]] [--riders painted] [--head plain]
 (needs `pip install bpy` and the MPFB extension; see tools/blender/README.md). The riders are
 MakeHuman people (mh_riders.py); --riders painted builds the earlier, simpler riders with
 painted-on faces instead.
@@ -37,6 +37,10 @@ PREVIEW = argv[argv.index("--preview") + 1] if "--preview" in argv else None
 # The riders: "painted" (cartoon heads with faces the game paints on) or "mpfb" (a draft:
 # MakeHuman people, from mh_riders.py).
 RIDERS = argv[argv.index("--riders") + 1] if "--riders" in argv else "mpfb"
+# The horse's head: "draft" (sculpted and painted with a lifelike face: horse_head.py), or
+# "plain" (the Nazgûl's, as built here). --head-preview DIR renders close-ups of the head and stops.
+HEAD = argv[argv.index("--head") + 1] if "--head" in argv else "draft"
+HEAD_PREVIEW = argv[argv.index("--head-preview") + 1] if "--head-preview" in argv else None
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -48,6 +52,7 @@ MAT = {
     name: kit.material(name, colour)
     for name, colour in {
         "coat": (0.92, 0.91, 0.88),
+        "eye_horse": (0.035, 0.02, 0.014),
         "hair": (0.95, 0.92, 0.84),
         "mane": (0.96, 0.93, 0.85),
         "hoof": (0.3, 0.28, 0.27),
@@ -336,6 +341,12 @@ for s in (-1, 1):
 horse = kit.to_object("Horse", bm, MAT["coat"])
 kit.fuse(horse, voxel=0.013, smooth=5, target_tris=15000)
 kit.unwrap(horse, scale=2.0)
+if HEAD == "draft":
+    import horse_head
+
+    MAT["eye_horse"].node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.06
+    ear = head_at(0.53) + V((0.07, -0.03, 0.1))
+    HEAD_EYES = horse_head.sculpt(horse, horse_head.Frame(neck_pos, neck_tan, NECK_UP), ear, ear + V((0.04, -0.02, 0.21)))
 
 # ======================================================================== everything else
 
@@ -541,14 +552,24 @@ for s in (-1, 1):
     kit.tube(bm, pts, [dict(t=0, w=0.007, h=0.007), dict(t=1, w=0.007, h=0.007)], segs=12, around=6, caps=False)
 part("Bit", bm, "steel", rigid("head"), uv=False)
 
-bm = bmesh.new()
-for s in (-1, 1):
-    kit.ellipsoid(bm, head_at(0.62) + V((s * 0.128, 0.0, 0.045)), (0.026, 0.026, 0.026), segs=10)
-part("Eyes", bm, "eye", rigid("head"), uv=False)
-bm = bmesh.new()
-for s in (-1, 1):
-    kit.ellipsoid(bm, head_at(0.97) + V((s * 0.05, 0.06, 0.02)), (0.02, 0.02, 0.016), segs=8)
-part("Nostrils", bm, "dark", rigid("head"), uv=False)
+if HEAD == "draft":  # almond eyes behind the lids, lashes; the nostrils are cut in the skin
+    be, bl = horse_head.eyes_and_lashes(HEAD_EYES)
+    part("Eyes", be, "eye_horse", rigid("head"), uv=False)
+    part("Lashes", bl, "dark", rigid("head"), uv=False)
+else:
+    bm = bmesh.new()
+    for s in (-1, 1):
+        kit.ellipsoid(bm, head_at(0.62) + V((s * 0.128, 0.0, 0.045)), (0.026, 0.026, 0.026), segs=10)
+    part("Eyes", bm, "eye", rigid("head"), uv=False)
+    bm = bmesh.new()
+    for s in (-1, 1):
+        kit.ellipsoid(bm, head_at(0.97) + V((s * 0.05, 0.06, 0.02)), (0.02, 0.02, 0.016), segs=8)
+    part("Nostrils", bm, "dark", rigid("head"), uv=False)
+if HEAD_PREVIEW:
+    import horse_head
+
+    horse_head.preview(HEAD_PREVIEW, F=horse_head.Frame(neck_pos, neck_tan, NECK_UP))
+    sys.exit(0)
 
 
 # ======================================================================== the couple
@@ -1140,6 +1161,7 @@ bpy.ops.export_scene.gltf(
     filepath=OUT,
     export_format="GLB",
     export_image_format="JPEG" if RIDERS == "mpfb" else "AUTO",  # the riders' 2048px skins
+    export_vertex_color="ACTIVE" if HEAD == "draft" else "MATERIAL",  # the draft head's paint
     export_yup=True,
     export_skins=True,
     export_animations=True,
