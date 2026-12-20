@@ -65,14 +65,14 @@ describe('Blender Kirk & Pam (tools/blender/whitehorse.py)', () => {
   });
 
   it('uses only material names the game knows how to dress (render/rigged.ts)', () => {
-    // mh_*: the MakeHuman riders' own textured materials (tools/blender/mh_riders.py), kept as
-    // the model has them
+    // mh_*: the MakeHuman riders' own textured materials (tools/blender/mh_riders.py), and
+    // eye_horse, the horse's glossy eyes (tools/blender/horse_head.py), kept as the model has them
     const known = [
       'boot',
       'coat',
       'dark',
       'denim',
-      'eye',
+      'eye_horse',
       'hair',
       'hoof',
       'leather',

@@ -1,6 +1,6 @@
 """Kirk & Pam: a white horse carrying the two of them, built, rigged and animated in Blender.
 
-Run headless:  python tools/blender/whitehorse.py -- OUT.glb [--preview DIR [--faces]] [--riders painted] [--head draft]
+Run headless:  python tools/blender/whitehorse.py -- OUT.glb [--preview DIR [--faces]] [--riders painted] [--head plain]
 (needs `pip install bpy` and the MPFB extension; see tools/blender/README.md). The riders are
 MakeHuman people (mh_riders.py); --riders painted builds the earlier, simpler riders with
 painted-on faces instead.
@@ -37,9 +37,9 @@ PREVIEW = argv[argv.index("--preview") + 1] if "--preview" in argv else None
 # The riders: "painted" (cartoon heads with faces the game paints on) or "mpfb" (a draft:
 # MakeHuman people, from mh_riders.py).
 RIDERS = argv[argv.index("--riders") + 1] if "--riders" in argv else "mpfb"
-# The horse's head: "plain" (the Nazgûl's, as built here) or "draft" (sculpted and painted with
-# a lifelike face: horse_head.py). --head-preview DIR renders close-ups of the head and stops.
-HEAD = argv[argv.index("--head") + 1] if "--head" in argv else "plain"
+# The horse's head: "draft" (sculpted and painted with a lifelike face: horse_head.py), or
+# "plain" (the Nazgûl's, as built here). --head-preview DIR renders close-ups of the head and stops.
+HEAD = argv[argv.index("--head") + 1] if "--head" in argv else "draft"
 HEAD_PREVIEW = argv[argv.index("--head-preview") + 1] if "--head-preview" in argv else None
 
 bpy.ops.wm.read_factory_settings(use_empty=True)

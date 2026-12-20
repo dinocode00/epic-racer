@@ -1,4 +1,4 @@
-"""A more lifelike face for the white horse (whitehorse.py --head draft).
+"""A more lifelike face for the white horse (whitehorse.py; --head plain leaves it out).
 
 The horse's skin is one voxel-fused mesh, too coarse for a face. Here the head is subdivided and
 sculpted: eye sockets with lids round big almond eyes and a brow ridge over them, the hollow
