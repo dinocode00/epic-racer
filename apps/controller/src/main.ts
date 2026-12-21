@@ -298,9 +298,9 @@ pauseSheet.className = 'pause-sheet';
 pauseSheet.hidden = true;
 pauseSheet.innerHTML = `<h1>PAUSED</h1>
   <button class="big" data-a="resume">RESUME</button>
-  <button class="big alt" data-a="restart">RESTART RACE</button>
-  <button class="big alt" data-a="howto">HOW TO PLAY</button>
-  <button class="big alt" data-a="exit">EXIT TO LOBBY</button>`;
+  <button class="big" data-a="restart">RESTART RACE</button>
+  <button class="big" data-a="howto">HOW TO PLAY</button>
+  <button class="big" data-a="exit">EXIT TO LOBBY</button>`;
 pauseSheet.querySelectorAll<HTMLElement>('button').forEach((b) => {
   b.onclick = () => {
     const a = b.dataset.a!;
@@ -316,24 +316,72 @@ function showPause(on: boolean): void {
   if (!on) howTo.hidden = true;
 }
 
+// ---------- racer name ----------
+const NAME_MAX = 10;
+const NAME_BOX = `type="text" maxlength="${NAME_MAX}" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="NAME"`;
+const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+/** Take a new name: remember it on this phone and tell the TV (a repeat hello renames us). */
+function setName(typed: string): void {
+  name = typed.trim().toUpperCase().slice(0, NAME_MAX);
+  store.set('epic.name', name);
+  if (!ws) connect();
+  else send({ t: 'hello', playerId: playerId!, name }); // (sent on reconnecting if it's down)
+}
+
+// Changing it later, from the lobby. Outside #app, so a lobby update doesn't wipe the typing;
+// at the top of the screen, clear of the phone's keyboard.
+const nameSheet = document.createElement('form');
+nameSheet.className = 'name-sheet';
+nameSheet.hidden = true;
+nameSheet.innerHTML = `<div class="sub">Change your racer name</div>
+  <input id="rename" ${NAME_BOX} enterkeyhint="done" aria-label="Racer name" />
+  <div class="row">
+    <button class="big" type="button">CANCEL</button>
+    <button class="big" type="submit">SAVE</button>
+  </div>`;
+document.body.appendChild(nameSheet);
+const nameInput = nameSheet.querySelector('input')!;
+function closeName(): void {
+  nameInput.blur(); // puts the keyboard away
+  nameSheet.hidden = true;
+}
+function openName(): void {
+  if (ready) {
+    // Don't let the race start while they type.
+    ready = false;
+    send({ t: 'ready', ready });
+    renderLobby();
+  }
+  nameInput.value = name;
+  nameSheet.hidden = false;
+  // In the tap itself: an iPhone only brings up its keyboard for a tap.
+  nameInput.focus();
+  nameInput.setSelectionRange(0, nameInput.value.length);
+}
+nameSheet.querySelector<HTMLElement>('[type="button"]')!.onclick = closeName;
+nameSheet.onsubmit = (e) => {
+  e.preventDefault();
+  if (nameInput.value.trim()) setName(nameInput.value); // left empty: keep the old one
+  closeName();
+  if (mode === 'lobby') renderLobby();
+};
+
 // ---------- screens ----------
 function showJoin(): void {
   mode = 'join';
   app.innerHTML = `<div class="screen">
     <h1>EPIC RACER</h1>
     <div class="sub">Type your racer name</div>
-    <input id="nm" type="text" maxlength="10" autocomplete="off" value="${name}" placeholder="NAME" />
+    <input id="nm" ${NAME_BOX} value="${escapeHtml(name)}" />
     <button class="big" id="go">JOIN</button>
     ${howToButton}
   </div>`;
   bindHowTo();
   const input = document.getElementById('nm') as HTMLInputElement;
   document.getElementById('go')!.onclick = () => {
-    name = (input.value.trim() || 'Player').toUpperCase().slice(0, 10);
-    store.set('epic.name', name);
     keepAwake();
-    if (!ws) connect();
-    else send({ t: 'hello', playerId: playerId!, name });
+    setName(input.value.trim() || 'Player');
   };
 }
 
@@ -353,7 +401,7 @@ function renderLobby(): void {
   ).join('');
   const picked = VEHICLES.find((v) => v.id === vehicle);
   app.innerHTML = `<div class="screen">
-    <div class="badge">${name}</div>
+    <button class="badge" id="myname" aria-label="Change your name">${escapeHtml(name)} <span>✎</span></button>
     <div class="sub">Choose your ride</div>
     <div class="cars">${cars}</div>
     ${picked ? `<div class="carinfo"><div class="ci-name">${picked.name}</div>${vehicleStatsHtml(picked.id)}</div>` : '<div class="sub">Tap a ride to see its stats and special</div>'}
@@ -366,6 +414,7 @@ function renderLobby(): void {
     ${howToButton}
   </div>`;
   bindHowTo();
+  document.getElementById('myname')!.onclick = openName;
   // Keep the picked ride in view in the strip (a redraw would scroll it back to the start).
   app.querySelector('.car.sel')?.scrollIntoView({ inline: 'center', block: 'nearest' });
   app.querySelectorAll<HTMLElement>('.car').forEach((el) => {
@@ -397,13 +446,14 @@ let hudEls: { place: HTMLElement; lap: HTMLElement; item: HTMLElement; flash: HT
 function showRace(): void {
   mode = 'race';
   howTo.hidden = true;
+  closeName();
   Object.assign(pad, neutralPad());
   if (tilt.on) {
     tilt.center = null; // each race starts with level as straight
     tilt.angle = null;
   }
   app.innerHTML = `<div class="pad">
-    <div class="bar"><span>${name}</span><span class="place">-</span><span class="lap">LAP 1</span><span class="item" hidden></span><span class="dot"></span><span class="pausebtn">❚❚</span></div>
+    <div class="bar"><span>${escapeHtml(name)}</span><span class="place">-</span><span class="lap">LAP 1</span><span class="item" hidden></span><span class="dot"></span><span class="pausebtn">❚❚</span></div>
     <div class="zones">
       <div class="btns">
         <div class="btn item" data-b="item">ITEM</div>

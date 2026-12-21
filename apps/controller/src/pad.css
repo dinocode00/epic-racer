@@ -66,6 +66,9 @@ input[type='text'] {
   width: min(320px, 80vw);
   text-align: center;
   text-transform: uppercase;
+  /* The page turns selecting off; an iPhone won't type into a box that inherits that. */
+  -webkit-user-select: text;
+  user-select: text;
 }
 button.big {
   font-size: 22px;
@@ -95,6 +98,63 @@ button.big.ready {
   border-radius: 999px;
   background: var(--me);
   font-weight: 800;
+}
+button.badge {
+  min-height: 44px;
+  padding: 6px 18px;
+  border: 0;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 18px;
+}
+/* Changing the name: its box and buttons at the top, so the phone's keyboard can't cover them. */
+.name-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: calc(20px + env(safe-area-inset-top)) 20px 20px;
+  background: var(--bg);
+}
+.name-sheet[hidden] {
+  display: none;
+}
+.name-sheet .row {
+  display: flex;
+  gap: 12px;
+}
+.name-sheet button.big {
+  font-size: 18px;
+  padding: 14px 26px;
+}
+.name-sheet [type='button'] {
+  color: var(--ink);
+  background: var(--panel);
+  box-shadow: none;
+}
+.name-sheet ::selection {
+  color: #1c1a26;
+  background: #ffd23f;
+}
+/* On its side the keyboard leaves only a strip: everything in one row. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .name-sheet {
+    flex-flow: row wrap;
+    justify-content: center;
+    align-content: flex-start;
+    gap: 8px 12px;
+    padding-top: calc(8px + env(safe-area-inset-top));
+  }
+  .name-sheet .sub {
+    width: 100%;
+  }
+  .name-sheet input[type='text'] {
+    width: 220px;
+    padding: 9px 12px;
+  }
 }
 .cars {
   display: flex;

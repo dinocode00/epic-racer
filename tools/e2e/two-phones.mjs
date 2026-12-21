@@ -39,6 +39,18 @@ for (const [name, ride] of [
   await p.tap('#go');
   await p.waitForSelector('.car', { timeout: 120000 });
   await p.tap(`.car[data-id="${ride}"]`);
+  // Tap the name to change it: the TV shows the new one, and the ride stays picked.
+  const renamed = `${name}2`.toUpperCase();
+  await p.tap('#myname');
+  await p.fill('#rename', renamed);
+  await p.tap('.name-sheet [type="submit"]');
+  await tv
+    .waitForFunction((n) => window.__epic.members.some((m) => m.name === n), renamed, {
+      polling: 500,
+      timeout: 60000,
+    })
+    .catch(() => fail(`${name}: the TV did not get the new name`));
+  if (!(await p.textContent('#myname')).includes(renamed)) fail(`${name}: old name on the phone`);
   await p.tap('#ready');
   phones.push({ p, ctx });
 }
