@@ -149,7 +149,7 @@ app from before version 1.1 has no update button: install 1.1 over it once with 
 | -------------------------- | --------------- | ------------------------- | ------------------ | --------------------- |
 | Join / ready               | Enter           | Enter / Space             | A                  | READY                 |
 | Change ride (lobby)        | ← →             | ← → / A D                 | Stick / D-pad      | Tap a ride            |
-| Rename (lobby)             | ↑               | ↑ / W                     | Stick / D-pad up   | Name box on the phone |
+| Rename (lobby)             | ↑               | ↑ / W                     | Stick / D-pad up   | Tap your name (✎)     |
 | Change track (lobby)       | T               | T                         | LB / RB            | ◀ ▶                   |
 | Map tour (lobby)           | M               | M                         | X                  | —                     |
 | Tournament on/off (lobby)  | G               | G                         | View               | —                     |
