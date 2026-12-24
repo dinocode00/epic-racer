@@ -52,6 +52,15 @@ export class AutoQuality {
     this.level = start;
   }
 
+  /** The best level allowed (lower on a laptop whose graphics gave out). */
+  private best = 0;
+
+  /** Never go above `level` from now on. */
+  limit(level: number): void {
+    this.best = level;
+    if (this.level < level) this.set(level);
+  }
+
   get settings(): QualityLevel {
     return LEVELS[this.level]!;
   }
@@ -79,7 +88,7 @@ export class AutoQuality {
         return this.set(this.level + 1);
       }
       this.fastFor = median < FAST_MS ? this.fastFor + DOWN_WINDOW : 0;
-      if (this.level > 0 && this.fastFor >= this.upWait[this.level - 1]!) {
+      if (this.level > this.best && this.fastFor >= this.upWait[this.level - 1]!) {
         this.lastUp = this.level - 1;
         return this.set(this.level - 1);
       }

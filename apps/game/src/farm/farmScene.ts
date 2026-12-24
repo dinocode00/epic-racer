@@ -2,6 +2,7 @@ import { LITE } from '../render/lite.ts';
 import * as THREE from 'three';
 import { setWind, windUniforms } from '../render/wind.ts';
 import { patchScene } from '../render/look.ts';
+import { setSkyLight } from '../render/skyLight.ts';
 import { buildSky } from '../render/scenery.ts';
 import type { BeeSpot } from './bees.ts';
 import { buildBuildings } from './buildings.ts';
@@ -52,16 +53,17 @@ export class FarmScene {
     s.add(this.sky);
 
     // Sky light for paint and chrome reflections on the karts.
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const env = new THREE.Scene();
-    env.add(buildSky(0x3f86d9, 0xd9ebf6, this.sunDir));
-    const ground = new THREE.Mesh(
-      new THREE.CircleGeometry(3000, 16).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: 0x5f8a3a }),
-    );
-    ground.position.y = -20;
-    env.add(ground);
-    s.environment = pmrem.fromScene(env, 0.02).texture;
+    setSkyLight(renderer, s, () => {
+      const env = new THREE.Scene();
+      env.add(buildSky(0x3f86d9, 0xd9ebf6, this.sunDir));
+      const ground = new THREE.Mesh(
+        new THREE.CircleGeometry(3000, 16).rotateX(-Math.PI / 2),
+        new THREE.MeshBasicMaterial({ color: 0x5f8a3a }),
+      );
+      ground.position.y = -20;
+      env.add(ground);
+      return env;
+    });
     s.environmentIntensity = 0.55;
 
     this.hemi = new THREE.HemisphereLight(0xd6e8ff, 0x5a6b3a, 1.15);

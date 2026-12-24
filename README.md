@@ -219,8 +219,9 @@ computer) are merged in, and uploaded times don't count as game updates.
 `?screen=1` (open as the second 8-Player Local screen, e.g. a second window on one computer) ·
 `?draw=0` (draw nothing, for tests without a GPU)
 
-End-to-end tests (with `pnpm start` running): `pnpm e2e` (phones drive karts) and
-`pnpm e2e:link` (two screens race one 8-Player Local race and must agree step for step).
+End-to-end tests (with `pnpm start` running): `pnpm e2e` (phones drive karts),
+`pnpm e2e:link` (two screens race one 8-Player Local race and must agree step for step), and
+`pnpm e2e:graphics` (the picture must come back after the browser loses the graphics chip).
 
 ## Layout
 

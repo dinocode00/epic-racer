@@ -4,7 +4,7 @@ import { AI_NORMAL, COUNTDOWN, type KartState, Netplay, Race, STEP } from '@epic
 import { HazardViews } from '../render/hazardViews.ts';
 import { ItemViews } from '../render/itemViews.ts';
 import { KartView } from '../render/kartView.ts';
-import { LITE } from '../render/lite.ts';
+import { disposeScene } from '../render/skyLight.ts';
 import type { View, Viewport } from '../render/view.ts';
 import type { Theme } from '../render/themes.ts';
 import { RaceWarmup } from '../render/warmup.ts';
@@ -219,18 +219,27 @@ export class RaceSession {
     this.countdownEl = document.createElement('div');
     this.countdownEl.className = 'countdown';
     this.hudRoot.appendChild(this.countdownEl);
-    this.world.setShadowSharing(
-      this.cams.length + (this.spectator ? 1 : 0),
-      view.renderer.capabilities.maxTextureSize,
-    );
+    this.sizeShadows();
     if (this.net)
       this.net.onCorrect = (moved) =>
         moved.forEach(([x, y, z], i) => (x || y || z) && this.views[i]!.correct(x, y, z));
-    if (LITE) this.startWarmup();
-    else this.prewarm();
+    this.startWarmup();
   }
 
-  /** Light graphics (a Fire TV): the prewarm spread over frames, behind a "getting ready" cover. */
+  /** Shadow detail for the views here (less once the graphics have failed: see View.light). */
+  sizeShadows(): void {
+    this.world.setShadowSharing(
+      this.cams.length + (this.spectator ? 1 : 0),
+      this.view.light ? 2048 : this.view.renderer.capabilities.maxTextureSize,
+    );
+  }
+
+  /**
+   * Before the countdown, behind a "getting ready" cover: draw everything the race can show, a
+   * batch per frame, so its shaders are built and its textures are on the GPU (or each would
+   * stall the race the first time it appears). All in one frame was so much work that a
+   * laptop's graphics could give up on it, leaving a white screen.
+   */
   private warming: RaceWarmup | null = null;
   private warmingEl: HTMLDivElement | null = null;
 
@@ -252,8 +261,9 @@ export class RaceSession {
     this.hudRoot.appendChild(this.warmingEl);
   }
 
-  /** One frame of the light-graphics warm-up; the race clock waits until it's done. */
+  /** One frame of the warm-up; the race clock waits until it's done. */
   private warmStep(): void {
+    if (this.view.lost) return; // nothing can be drawn just now
     const w = this.warming!;
     if (w.step()) {
       this.view.render(this.world.scene, [{ x: 0, y: 0, w: 1, h: 1, camera: w.camera }]);
@@ -263,35 +273,6 @@ export class RaceSession {
     this.warming = null;
     this.warmingEl?.remove();
     this.warmingEl = null;
-    this.frame(0);
-  }
-
-  /**
-   * Before the countdown: draw the whole track once with everything showing, every kart's
-   * shield, blade, flame and eagle, and one of every item, so all shaders are compiled and
-   * all textures are on the GPU. Otherwise each would stall the race the first time it
-   * appears (the "first time" hitches).
-   */
-  private prewarm(): void {
-    const restore = this.warmupExtras();
-    const changed: [THREE.Object3D, boolean, boolean][] = [];
-    this.world.scene.traverse((o) => {
-      // Lights stay as they are: one more light would compile a variant the race never uses.
-      if ((o as THREE.Light).isLight) return;
-      if (!o.visible || o.frustumCulled) {
-        changed.push([o, o.visible, o.frustumCulled]);
-        o.visible = true;
-        o.frustumCulled = false;
-      }
-    });
-    const cam = this.cams[0]?.camera ?? new THREE.PerspectiveCamera();
-    this.view.render(this.world.scene, [{ x: 0, y: 0, w: 1, h: 1, camera: cam, shadow: true }]);
-    for (const [o, visible, culled] of changed) {
-      o.visible = visible;
-      o.frustumCulled = culled;
-    }
-    restore.forEach((r) => r());
-    // Replace the warm-up picture with a proper first frame straight away.
     this.frame(0);
   }
 
@@ -541,9 +522,6 @@ export class RaceSession {
 
   dispose(): void {
     this.hudRoot.innerHTML = '';
-    this.world.scene.traverse((o) => {
-      const m = o as THREE.Mesh;
-      m.geometry?.dispose();
-    });
+    disposeScene(this.world.scene);
   }
 }

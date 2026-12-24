@@ -30,6 +30,8 @@ const RETRO_LINES = 240;
  */
 const MAX_PIXELS = 1920 * 1080;
 
+const LIGHT_KEY = 'epic-light-graphics';
+
 /** What the automatic quality control can turn down. */
 export interface QualitySettings {
   /** Resolution multiplier on top of the 1080p cap (1 = full). */
@@ -107,6 +109,8 @@ export class View {
   private vpPass = new ViewportsPass();
   private bloom: UnrealBloomPass | null = null;
   private quality: QualitySettings = { res: 1, bloom: true };
+  /** Lighter drawing, since this laptop's graphics gave out earlier (kept over a reload). */
+  light = sessionStorage.getItem(LIGHT_KEY) === '1';
 
   constructor(container: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({
@@ -154,7 +158,7 @@ export class View {
     scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat));
     this.post = { scene, camera: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), mat };
 
-    if (!LOW_QUALITY) {
+    if (!LOW_QUALITY && !this.light) {
       // Multisampled HDR buffer -> bloom on the brightest things -> tone map -> grade.
       const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
       this.composer = new EffectComposer(this.renderer, target);
@@ -167,6 +171,35 @@ export class View {
 
     this.resize();
     window.addEventListener('resize', () => this.resize());
+
+    // The browser can lose the graphics chip (too much memory in use, a driver restart) and
+    // hand it back a moment later. three sends the GPU everything again; we go easier on it.
+    const canvas = this.renderer.domElement;
+    canvas.addEventListener('webglcontextlost', () => {
+      this.lost = true;
+      this.onLost?.();
+    });
+    canvas.addEventListener('webglcontextrestored', () => {
+      this.lost = false;
+      this.goLight();
+      this.onRestored?.();
+    });
+  }
+
+  /** The graphics chip is gone for now: nothing can be drawn (the canvas shows white). */
+  lost = false;
+  onLost?: () => void;
+  onRestored?: () => void;
+
+  /** Drop the glow and its big buffers, on this laptop until the tab is closed. */
+  private goLight(): void {
+    this.light = true;
+    sessionStorage.setItem(LIGHT_KEY, '1');
+    this.composer?.passes.forEach((p) => p.dispose());
+    this.composer?.dispose();
+    this.composer = null;
+    this.bloom = null;
+    this.resize();
   }
 
   setLook(look: LookName): void {
@@ -214,7 +247,7 @@ export class View {
   readonly skipDraw = new URLSearchParams(location.search).get('draw') === '0';
 
   render(scene: THREE.Scene, viewports: Viewport[]): void {
-    if (this.skipDraw) return;
+    if (this.skipDraw || this.lost) return;
     const r = this.renderer;
     const retro = this.look === 'retro';
     if (!retro && this.composer) {

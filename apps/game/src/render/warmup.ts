@@ -1,12 +1,14 @@
 import type * as THREE from 'three';
 
 /*
- * Light graphics only (render/lite.ts, a Fire TV). The GPU builds a shader the first time it
+ * The GPU builds a shader the first time it
  * draws something with a new kind of material, and takes a shape or texture the first time it
  * draws it. Drawing a whole new scene at once does all of that in one frame, which on a Fire TV
  * freezes the whole app (its GPU work runs inside the app) for long enough that Android closes
  * it. Here a scene's things are drawn a batch per frame instead, so each frame only has a
- * little of that to do. Full graphics keeps drawing everything at once.
+ * little of that to do. Every race does this: a laptop's browser can also give up on its
+ * graphics when too much comes at once. Lobbies and tours only do it with light graphics
+ * (render/lite.ts, a Fire TV).
  */
 
 type Drawn = THREE.Object3D & {
@@ -116,8 +118,7 @@ const LAYER = 31;
  * A race, before its countdown (RaceSession, which covers the screen meanwhile): everything the
  * race can show, including what stays hidden until it happens (`extras` brings out shields,
  * flames, eagles and one of every item, and returns how to put them back), is drawn a batch per
- * frame, then everything goes back as it was. The same as RaceSession.prewarm does in one frame
- * with full graphics.
+ * frame, then everything goes back as it was.
  *
  * Everything is made visible for it, and `camera` only sees the batch: its layer is switched on
  * for the batch's things alone (unlike hiding, a layer doesn't hide what's inside a thing).

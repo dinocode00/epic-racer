@@ -3,6 +3,7 @@ import { type HazardState, Track, createHazards, updateHazards } from '@epic/sim
 import { HazardViews } from '../render/hazardViews.ts';
 import { trackById } from './tracks.ts';
 import { KartView } from '../render/kartView.ts';
+import { disposeScene } from '../render/skyLight.ts';
 import type { View } from '../render/view.ts';
 import { World } from '../render/world.ts';
 
@@ -67,6 +68,11 @@ export class Showroom {
   private hazardViews!: HazardViews;
   /** Race clock for hazards (set by ?ht= for screenshots). */
   hazardTime = 0;
+
+  /** Give its graphics memory back (before the next lobby or race is built). */
+  dispose(): void {
+    disposeScene(this.world.scene);
+  }
 
   frame(dt: number, orbit = true): void {
     this.hazardTime += dt;

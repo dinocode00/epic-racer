@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Track } from '@epic/sim';
 import type { View } from '../render/view.ts';
+import { disposeScene } from '../render/skyLight.ts';
 import { World } from '../render/world.ts';
 import type { TrackEntry } from './tracks.ts';
 
@@ -662,6 +663,6 @@ export class MapTour {
   dispose(): void {
     this.world.setCamera(null);
     this.world.applyAtmosphere(this.world.atmosphereAt(0, true));
-    if (this.ownWorld) this.world.scene.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
+    if (this.ownWorld) disposeScene(this.world.scene);
   }
 }
