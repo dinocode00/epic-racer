@@ -31,6 +31,12 @@
       "at": 1797630004123
     },
     {
+      "name": "MASON",
+      "vehicle": "Kirk & Pam",
+      "time": 499.667,
+      "at": 1798149005192
+    },
+    {
       "name": "JAKE",
       "vehicle": "Batmobile",
       "time": 501.033,
@@ -53,12 +59,6 @@
       "vehicle": "Westley's Hot Wheel",
       "time": 505.9,
       "at": 1796482647139
-    },
-    {
-      "name": "PAD2",
-      "vehicle": "DeLorean",
-      "time": 506.5,
-      "at": 1796482647140
     }
   ],
   "middleEarth:2": [
