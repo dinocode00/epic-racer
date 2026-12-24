@@ -111,6 +111,32 @@
       "at": 1796483150745
     }
   ],
+  "proving:3": [
+    {
+      "name": "MATT",
+      "vehicle": "'89 Land Cruiser",
+      "time": 94.367,
+      "at": 1798155004725
+    },
+    {
+      "name": "TOVA",
+      "vehicle": "Mach 5",
+      "time": 95.067,
+      "at": 1798155004726
+    },
+    {
+      "name": "ELLIOT",
+      "vehicle": "Kirk & Pam",
+      "time": 95.2,
+      "at": 1798155004727
+    },
+    {
+      "name": "ANDY",
+      "vehicle": "Pod Racer",
+      "time": 118.317,
+      "at": 1798155004728
+    }
+  ],
   "shire:3": [
     {
       "name": "ELLIOT",
