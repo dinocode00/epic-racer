@@ -19,6 +19,18 @@
       "at": 1796343153141
     },
     {
+      "name": "JAKE",
+      "vehicle": "'89 Land Cruiser",
+      "time": 494.183,
+      "at": 1798151397996
+    },
+    {
+      "name": "HAUKEN",
+      "vehicle": "'95 Corolla",
+      "time": 496.417,
+      "at": 1798151397997
+    },
+    {
       "name": "WES",
       "vehicle": "Rose's Hot Wheel",
       "time": 498.817,
@@ -47,18 +59,6 @@
       "vehicle": "Batmobile",
       "time": 501.383,
       "at": 1798148267888
-    },
-    {
-      "name": "PAD3",
-      "vehicle": "Rose's Hot Wheel",
-      "time": 504.3,
-      "at": 1797465010093
-    },
-    {
-      "name": "PAD3",
-      "vehicle": "Westley's Hot Wheel",
-      "time": 505.9,
-      "at": 1796482647139
     }
   ],
   "middleEarth:2": [
