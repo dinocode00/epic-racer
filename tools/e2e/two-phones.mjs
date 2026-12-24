@@ -54,7 +54,11 @@ for (const [name, ride] of [
   await p.tap('#ready');
   phones.push({ p, ctx });
 }
-await tv.waitForFunction(() => window.__epic?.session, null, { timeout: 120000 });
+// (Ready: the race reads no controls until it has been drawn once, behind its cover.)
+await tv.waitForFunction(() => window.__epic?.session?.ready, null, {
+  polling: 500,
+  timeout: 120000,
+});
 for (const { p, ctx } of phones) {
   // Poll on a timer: with the TV's software-rendered 3D hogging the GPU process, phone pages
   // barely produce frames, so frame-based visibility waits stall.

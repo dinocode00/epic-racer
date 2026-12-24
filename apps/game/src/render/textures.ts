@@ -5,11 +5,13 @@ import * as THREE from 'three';
  * textures exist, but detailed enough to read well at TV resolution.
  */
 
-const all: THREE.Texture[] = [];
+let all: WeakRef<THREE.Texture>[] = [];
 
 /** Every texture created, so the retro look can switch them to nearest filtering. */
 export function allTextures(): readonly THREE.Texture[] {
-  return all;
+  // (Held weakly: old lobbies' and races' pictures must be free to go.)
+  all = all.filter((r) => r.deref());
+  return all.flatMap((r) => r.deref() ?? []);
 }
 
 let seed = 1337;
@@ -30,7 +32,7 @@ function finish(c: HTMLCanvasElement, repeat = true, srgb = true): THREE.CanvasT
   if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.anisotropy = 16; // the renderer clamps this to what the GPU supports
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
-  all.push(t);
+  all.push(new WeakRef(t));
   return t;
 }
 

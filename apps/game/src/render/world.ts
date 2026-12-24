@@ -4,6 +4,7 @@ import { windUniforms } from './foliage.ts';
 import type { Track } from '@epic/sim';
 import { Effects } from './effects.ts';
 import { patchScene } from './look.ts';
+import { setSkyLight } from './skyLight.ts';
 import {
   Terrain,
   buildClouds,
@@ -54,16 +55,17 @@ export class World {
     s.add(sky);
 
     // Image-based light from the sky, for paint and chrome reflections.
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const envScene = new THREE.Scene();
-    envScene.add(buildSky(theme.sky.top, theme.sky.horizon, theme.sunDir));
-    const ground = new THREE.Mesh(
-      new THREE.CircleGeometry(3000, 16).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: 0x4a6b32 }),
-    );
-    ground.position.y = -20;
-    envScene.add(ground);
-    s.environment = pmrem.fromScene(envScene, 0.02).texture;
+    setSkyLight(renderer, s, () => {
+      const envScene = new THREE.Scene();
+      envScene.add(buildSky(theme.sky.top, theme.sky.horizon, theme.sunDir));
+      const ground = new THREE.Mesh(
+        new THREE.CircleGeometry(3000, 16).rotateX(-Math.PI / 2),
+        new THREE.MeshBasicMaterial({ color: 0x4a6b32 }),
+      );
+      ground.position.y = -20;
+      envScene.add(ground);
+      return envScene;
+    });
     s.environmentIntensity = 0.55;
 
     this.hemi = new THREE.HemisphereLight(theme.hemi.sky, theme.hemi.ground, theme.hemi.intensity);

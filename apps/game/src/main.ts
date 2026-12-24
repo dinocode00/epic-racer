@@ -42,6 +42,7 @@ import { TRACKS, trackById } from './game/tracks.ts';
 import { itemSkin } from './game/itemSkins.ts';
 import { AutoQuality, FpsMeter, LEVELS } from './game/quality.ts';
 import { LITE, LOW_QUALITY } from './render/lite.ts';
+import { relight } from './render/skyLight.ts';
 import { Warmup } from './render/warmup.ts';
 import { type KartState, SPECIAL_OF } from '@epic/sim';
 
@@ -72,6 +73,42 @@ function applyQuality(): void {
   showroom?.world.setGrassDensity(quality.settings.grass);
   tour?.world.setGrassDensity(quality.settings.grass);
 }
+/** Give the lobby scene's graphics memory back. */
+function closeShowroom(): void {
+  showroom?.dispose();
+  showroom = null;
+}
+
+// The browser can lose the laptop's graphics chip mid-game: without this the track turns white
+// and stays white, while the race runs on. Cover it, and carry on when the graphics come back
+// (usually a second or two), a bit lighter so it doesn't happen again.
+const gfxLost = document.createElement('div');
+gfxLost.className = 'gfx-lost';
+gfxLost.hidden = true;
+document.getElementById('stage')!.after(gfxLost);
+let gfxTimer = 0;
+view.onLost = () => {
+  gfxLost.hidden = false;
+  gfxLost.textContent = 'Restarting the graphics…';
+  clearTimeout(gfxTimer);
+  gfxTimer = window.setTimeout(() => {
+    gfxLost.innerHTML =
+      'This laptop’s graphics stopped working.<small>Close other tabs and programs, then reload this page (Ctrl + R, or ⌘ R on a Mac).</small>';
+  }, 10000);
+};
+view.onRestored = () => {
+  clearTimeout(gfxTimer);
+  gfxLost.hidden = true;
+  for (const world of [session?.world, showroom?.world, tour?.world])
+    if (world) relight(world.scene);
+  session?.sizeShadows();
+  goLighter();
+};
+/** No glow and a lower resolution at most, on a laptop whose graphics gave out. */
+function goLighter(): void {
+  quality.limit(LEVELS.findIndex((l) => !l.bloom));
+  applyQuality();
+}
 const ui = document.getElementById('ui')!;
 const keyboard = new KeyboardSource();
 // Two players can share one keyboard: arrows + Enter, and WASD + Space.
@@ -100,7 +137,7 @@ function cycleTrack(dir: number): void {
   const i = TRACKS.findIndex((t) => t.def.id === trackId);
   trackId = TRACKS[(i + dir + TRACKS.length) % TRACKS.length]!.def.id;
   members.forEach((m) => (m.ready = false));
-  showroom = null;
+  closeShowroom();
   toLobby();
 }
 let state: 'lobby' | 'race' | 'results' | 'tour' = 'lobby';
@@ -307,7 +344,7 @@ net.onLink = (from, raw) => {
       cupMode = msg.cupMode;
       if (state === 'lobby' && msg.track !== trackId) {
         trackId = msg.track;
-        showroom = null;
+        closeShowroom();
         toLobby();
       }
       return renderLobby();
@@ -1511,7 +1548,7 @@ function startRace(
   /** 8-Player Local: the racer count and AI skill come from the main laptop. */
   opts: { total?: number; level?: number; link?: LinkRace } = {},
 ): void {
-  showroom = null;
+  closeShowroom();
   state = 'race';
   nameEd.close();
   howTo.hidden = true;
@@ -1642,6 +1679,7 @@ function sendPhoneHud(dt: number): void {
 /** In the Fire TV app (firetv/): what start-up is busy with, shown on its loading screen. */
 const tvStep = (text: string) =>
   (window as { EpicTV?: { step?(text: string): void } }).EpicTV?.step?.(text);
+if (view.light) goLighter();
 tvStep('Loading the cars');
 await preloadRigged();
 tvStep(`Building ${trackById(trackId).def.name}`);
@@ -1728,7 +1766,7 @@ function loop(now: number): void {
   // ?fixed=1 steps exactly one 60 Hz frame per render (deterministic screenshots on slow machines).
   const dt = params.has('fixed') ? 1 / 60 : Math.min(0.1, real);
   last = now;
-  // Light graphics: a new lobby or tour scene appears a batch per frame (render/warmup.ts). A
+  // Light graphics: a new lobby or tour scene appears a batch per frame (render/warmup.ts). Every
   // race does its own, before the countdown (RaceSession).
   const scene = session ? undefined : (tour?.world ?? showroom?.world)?.scene;
   if (LITE && scene && scene !== warmup?.scene && scene !== warmed) {
@@ -1739,7 +1777,8 @@ function loop(now: number): void {
     warmup.step(real);
     if (warmup.done || warmup.scene !== scene) warmup = null;
   }
-  if (quality.frame(real)) applyQuality();
+  // (Getting a race ready is slow on any setting, so it doesn't count.)
+  if ((!session || session.ready) && !view.lost && quality.frame(real)) applyQuality();
   fpsMeter?.frame(real, quality, () => view.bufferSize);
   pollLocal();
   pingPartner(now);

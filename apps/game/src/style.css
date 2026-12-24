@@ -194,6 +194,28 @@ body {
   font-size: 5vh;
   text-shadow: 0 0.4vh 0 var(--shadow);
 }
+/* While the browser has lost the graphics chip (main.ts): the track would be plain white. */
+.gfx-lost {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 2vh;
+  padding: 0 8vw;
+  text-align: center;
+  background: #0d1424;
+  color: var(--gold);
+  font-size: 5vh;
+}
+.gfx-lost[hidden] {
+  display: none;
+}
+.gfx-lost small {
+  color: var(--ink);
+  font-size: 3vh;
+}
 .countdown.go {
   color: #5bff7a;
   text-shadow:
