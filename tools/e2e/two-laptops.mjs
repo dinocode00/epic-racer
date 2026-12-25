@@ -175,14 +175,11 @@ if (!ONE_EACH) {
   );
 }
 
-// Laptop 2's arrow-keys player renames themselves on the keyboard on screen: P5 becomes DAD,
-// on both lobbies (and in the race below).
-await until(
-  b,
-  'ArrowUp',
-  () => !document.querySelector('.name-overlay')?.hidden,
-  'the name keyboard opens',
-);
+// Laptop 2's arrow-keys player renames themselves with ✎ (so the keyboard types for them
+// alone): P5 becomes DAD, on both lobbies (and in the race below).
+await b.evaluate(() => document.querySelector('[data-ren="keyboard"]').click());
+if (await b.$('[data-naming="keyboard"] .name-keys')) ok('the name keyboard opens in the card');
+else fail('the name keyboard did not open');
 for (let i = 0; i < 4; i++) await b.keyboard.press('Backspace');
 await b.keyboard.type('Dad', { delay: 150 });
 await b.keyboard.press('Enter');

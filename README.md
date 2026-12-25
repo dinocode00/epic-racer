@@ -43,8 +43,9 @@ Prefer a terminal? `pnpm install` then `pnpm start` does the same with Node 22+ 
 2. Each player scans the QR code with their iPhone (same Wi-Fi), types a name and picks a
    ride. Xbox controllers join with **A**, the keyboard with **Enter** / **Space**.
    Pad and keyboard players can rename themselves (up to 10 letters): press **Up** (↑ / W /
-   stick or D-pad up) or click **✎** by their name, and type on the keyboard on screen. The
-   name is remembered for that controller next time.
+   stick or D-pad up) or click **✎** by their name, and type on the keyboard that opens in
+   their own card, all at the same time if they like. The name is remembered for that
+   controller next time.
 3. When everyone is **Ready** the race starts. 2 players split the screen top/bottom,
    3-4 players get quarters. Drive near another player and their name flickers faintly over
    their vehicle, so you can tell who's who (the AI racers have none).
@@ -220,7 +221,8 @@ computer) are merged in, and uploaded times don't count as game updates.
 `?draw=0` (draw nothing, for tests without a GPU)
 
 End-to-end tests (with `pnpm start` running): `pnpm e2e` (phones drive karts),
-`pnpm e2e:link` (two screens race one 8-Player Local race and must agree step for step), and
+`pnpm e2e:link` (two screens race one 8-Player Local race and must agree step for step),
+`pnpm e2e:names` (four players type their names at once), and
 `pnpm e2e:graphics` (the picture must come back after the browser loses the graphics chip).
 
 ## Layout

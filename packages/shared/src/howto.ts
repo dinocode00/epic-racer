@@ -109,7 +109,7 @@ export function howToHtml(): string {
     <li><b>Phones:</b> scan the QR code on the TV. The first time, Safari warns the connection is not private; tap <i>Show Details</i>, then <i>visit this website</i>.</li>
     <li><b>Xbox pad:</b> press A. <b>Keyboard:</b> Enter (arrow keys) or Space (WASD).</li>
     <li>Pick a ride, then READY. The race starts when everyone is ready. Change track with T or LB/RB.</li>
-    <li><b>Your name:</b> on a pad or the keyboard, press Up (↑, W, or up on the stick) or click ✎ by your name, and type a new one on the keyboard on screen (up to 10 letters). It's remembered for that controller. On a phone, tap your name at the top of the screen where you choose your ride.</li>
+    <li><b>Your name:</b> on a pad or the keyboard, press Up (↑, W, or up on the stick) or click ✎ by your name, and type a new one on the keyboard that opens in your own card (up to 10 letters). Everyone can type at once. It's remembered for that controller. On a phone, tap your name at the top of the screen where you choose your ride.</li>
     <li>In a race, other players' names flicker faintly over their vehicles when you're near them.</li>
     <li><b>🎥 Map Tour</b> (M, or X on a pad): a slow drone tour of the chosen track, part by part, looking in across each from the edge of the map, low among things and high over them. It loops until you press B or Esc.</li>
     <li><b>🏆 Tournament</b> (G, or View on a pad): race every track in turn (or fewer, in Settings), starting with the chosen one, with the same racers each time. Points each race: 15, 12, 10, 8, 6, 4, 2, 1. The standings show after every race; most points after the last race wins the cup (ties: most wins).</li>
