@@ -1772,94 +1772,103 @@ body {
 .lobby .slot .who .tag {
   margin-left: auto;
 }
-/* The keyboard on screen for a racer's name. */
-.name-overlay {
-  z-index: 40;
+/* A racer's name being typed: a keyboard filling their own card and nothing else (see
+   game/nameEditor.ts), sized from the card like the rest of it. */
+.lobby .slots .slot.naming {
+  grid-template-rows: minmax(0, 1fr);
+  align-content: stretch;
+  padding: 1vh 0.8vh;
 }
-.name-menu {
-  width: min(94vw, 92vh);
-  padding: 3vh 3.4vh;
-  border-color: var(--c);
-}
-.name-menu h2 {
-  font-size: 4.4vh;
-  margin-bottom: 2vh;
+.name-pad {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: calc(var(--u) * 2.4);
 }
 .name-field {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.3vh;
-  margin: 0 auto 2.4vh;
-  padding: 1.2vh 2vh;
-  max-width: 60vh;
-  border-radius: 1.4vh;
-  background: rgba(255, 255, 255, 0.08);
-  border-bottom: 0.6vh solid var(--c);
-  font-size: 5.4vh;
-  font-weight: 900;
-  letter-spacing: 0.08em;
-  min-height: 7vh;
+  flex: none;
   position: relative;
+  height: calc(var(--u) * 15);
+  border-radius: calc(var(--u) * 2.4);
+  background: rgba(255, 255, 255, 0.08);
+  border-bottom: calc(var(--u) * 1) solid var(--c);
+  font-size: calc(var(--u) * 7.6);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
 }
 .name-field .caret {
-  width: 0.5vh;
-  height: 5vh;
+  flex: none;
+  width: 0.09em;
+  height: 1em;
+  margin-left: 0.06em;
   background: var(--gold);
   animation: link-blink 1s steps(1) infinite;
 }
 .name-field small {
   position: absolute;
-  right: 1.6vh;
-  bottom: 0.6vh;
-  font-size: 1.6vh;
+  right: 0.5em;
+  bottom: 0.2em;
+  font-size: calc(var(--u) * 2.8);
   font-weight: 700;
   letter-spacing: 0;
   opacity: 0.55;
 }
 .name-keys {
-  display: grid;
-  gap: 1vh;
+  flex: 1;
+  min-height: 0;
+  max-height: calc(var(--u) * 80);
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 1);
 }
 .nk-row {
+  flex: 1 1 0;
+  min-height: 0;
   display: flex;
-  justify-content: center;
-  gap: 1vh;
+  gap: calc(var(--u) * 0.8);
 }
 .nk-row b {
   flex: 1 1 0;
-  max-width: 7.4vh;
-  padding: 1.3vh 0;
-  border-radius: 1vh;
-  font-size: 3vh;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: calc(var(--u) * 1.4);
+  font-size: calc(var(--u) * 5.4);
   font-weight: 800;
-  background: rgba(255, 255, 255, 0.1);
-  border: 0.25vh solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.12);
   cursor: pointer;
   user-select: none;
 }
 .nk-row b.wide {
-  max-width: none;
-  font-size: 2.3vh;
+  flex-grow: 1;
+  font-size: calc(var(--u) * 3.1);
 }
 .nk-row b.done {
   background: #23853d;
 }
 .nk-row b:hover {
-  background: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.25);
 }
 .nk-row b.sel {
   background: var(--gold);
   color: #1a1426;
-  border-color: #fff;
-  transform: scale(1.08);
-  box-shadow: 0 0 2vh rgba(245, 197, 24, 0.6);
+  transform: scale(1.14);
+  box-shadow: 0 0 calc(var(--u) * 3) rgba(245, 197, 24, 0.7);
 }
-.name-menu .pause-hint {
-  margin-top: 2.4vh;
-  line-height: 1.6;
+.name-hint {
+  flex: none;
+  text-align: center;
+  font-size: calc(var(--u) * 3.7);
+  line-height: 1.35;
+  opacity: 0.85;
 }
-.name-menu .pause-hint b {
+.name-hint b {
   color: var(--gold);
 }
 

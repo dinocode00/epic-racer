@@ -37,7 +37,7 @@ import {
 import { GameUpdates } from './game/updates.ts';
 import { BestTimesBoard } from './game/bestTimes.ts';
 import { TimesUploadRow } from './game/timesUpload.ts';
-import { NameEditor, escapeHtml, savedName } from './game/nameEditor.ts';
+import { NameEditors, escapeHtml, savedName } from './game/nameEditor.ts';
 import { TRACKS, trackById } from './game/tracks.ts';
 import { itemSkin } from './game/itemSkins.ts';
 import { AutoQuality, FpsMeter, LEVELS } from './game/quality.ts';
@@ -716,20 +716,22 @@ function edges(key: string, now: LocalPad) {
 }
 
 // ---------------- racer names ----------------
-// Up (↑ / W / stick or D-pad up) on a lobby card, or its ✎, opens a keyboard on screen to
-// rename the player; the name is remembered for that controller on this laptop.
-const nameEd = new NameEditor(
+// Up (↑ / W / stick or D-pad up) on a lobby card, or its ✎, opens a keyboard in that card to
+// rename the player; the name is remembered for that controller on this laptop. Everyone can
+// have theirs open at once. Meanwhile the pages that cover the lobby (settings, guides, map
+// tour) open only from their buttons, so nobody's typing is hidden by another player's press.
+const names = new NameEditors(
+  (key) => members.some((m) => m.key === key),
   (key, name) => {
     const m = members.find((x) => x.key === key);
     if (m) m.name = name;
   },
   () => renderLobby(),
 );
-function openRename(m: Member): void {
-  if (state !== 'lobby' || nameEd.open || m.kind === 'phone') return;
+function openRename(m: Member, byMouse = false): void {
+  if (state !== 'lobby' || m.kind === 'phone') return;
   m.ready = false;
-  nameEd.start(m.key, m.name, m.color);
-  renderLobby();
+  names.start(m.key, m.name, byMouse);
 }
 
 // ---------------- how to play ----------------
@@ -982,12 +984,6 @@ function pollMenuButtons(): void {
     const was = padWas.get(gp.index) ?? now;
     padWas.set(gp.index, now);
     const hit = (k: string) => now[k] && !was[k];
-    if (nameEd.open) {
-      // Only the player being renamed drives the keyboard on screen.
-      if (nameEd.key === `gamepad:${gp.index}`)
-        nameEd.pad(now as Parameters<NameEditor['pad']>[0], hit);
-      continue;
-    }
     if (!linkHelp.hidden) {
       if (hit('y') || hit('b') || hit('start')) toggleLinkHelp(false);
       continue;
@@ -1006,9 +1002,16 @@ function pollMenuButtons(): void {
       else if (hit('b') || hit('start')) toggleSettings(false);
       continue;
     }
-    if (state === 'lobby' && hit('start')) toggleSettings(true);
-    if (state === 'lobby' && hit('y')) toggleHowTo(true);
-    if (state === 'lobby' && hit('x')) startTour();
+    const naming = state === 'lobby' ? names.get(`gamepad:${gp.index}`) : undefined;
+    if (naming) {
+      naming.pad(now, hit);
+      continue;
+    }
+    if (state === 'lobby' && !names.any) {
+      if (hit('start')) toggleSettings(true);
+      if (hit('y')) toggleHowTo(true);
+      if (hit('x')) startTour();
+    }
     if (state === 'lobby' && hit('view')) toggleCup();
     if (state === 'tour' && (hit('b') || hit('start') || hit('x'))) endTour();
     if (state !== 'race') continue;
@@ -1023,8 +1026,7 @@ function pollMenuButtons(): void {
 }
 
 function pollLocal(): void {
-  const menus = () =>
-    !howTo.hidden || paused || !settingsEl.hidden || !linkHelp.hidden || nameEd.busy;
+  const menus = () => !howTo.hidden || paused || !settingsEl.hidden || !linkHelp.hidden;
   const menuUp = menus();
   pollMenuButtons();
   // While the guide, settings or pause menu is up (and on the press that closes it) lobby buttons
@@ -1038,7 +1040,7 @@ function pollLocal(): void {
     b: keyboard.has('Backspace'),
     start: keyboard.has('Enter'),
     lb: false,
-    rb: keyboard.has('KeyT'),
+    rb: keyboard.has('KeyT') && !names.onBoard,
     up: keyboard.has('ArrowUp'),
   };
   handleLocal('keyboard', 'keyboard', kb, () => keyboard, act);
@@ -1078,7 +1080,7 @@ function handleLocal(
   act = true,
 ): void {
   const e = edges(key, p);
-  if (!act) return;
+  if (names.busy(key) || !act) return;
   // A short grace period so a drift button held over the line doesn't skip the results.
   if (state === 'results' && (e.a || e.start) && performance.now() - resultsAt > 2500)
     return afterResults();
@@ -1278,6 +1280,9 @@ function slotHtml(
   if (!m)
     return `<div class="slot empty"><div>${!remote && i === count ? joinHint() : ''}</div></div>`;
   {
+    // Typing their name: their card is their keyboard (put in by names.mount).
+    if (!remote && names.get(m.key))
+      return `<div class="slot on naming" style="--c:${m.color}" data-naming="${escapeHtml(m.key)}"></div>`;
     const v = vehicleById(m.vehicle);
     const tag =
       m.kind === 'phone'
@@ -1453,9 +1458,11 @@ function renderLobby(): void {
       ? `Starting in ${lob.starting}…`
       : allReady
         ? 'Starting…'
-        : everyone.length
-          ? 'Waiting for everyone to be ready'
-          : '';
+        : names.any
+          ? 'Waiting for names to be typed'
+          : everyone.length
+            ? 'Waiting for everyone to be ready'
+            : '';
   const linkedSlots = slots.includes('laptop-label');
   ui.innerHTML = `<div class="lobby ${linkedSlots ? 'eight' : ''}">
     <div class="top"><h1>EPIC RACER</h1><div class="actions"><span class="lb-btn" id="set-btn">⚙ SETTINGS <i class="hint">O / Menu</i></span><span class="lb-btn cup-btn ${cupMode ? 'on' : ''}" id="cup-btn">🏆 TOURNAMENT ${cupMode ? 'ON' : 'OFF'} <i class="hint">G / View</i></span><span class="lb-btn" id="tour-btn">🎥 MAP TOUR <i class="hint">M / X</i></span><span class="lb-btn" id="howto-btn">? HOW TO PLAY <i class="hint">H / Y</i></span></div></div>
@@ -1484,6 +1491,7 @@ function renderLobby(): void {
         : `Track: <b>${track().def.name}</b> · ${track().blurb}${recordNote()} <i class="hint">(LB/RB or T to change)</i>`
     }</span><span class="go" id="go">${goText}</span></div>
   </div>`;
+  names.mount(ui);
   sendRoster();
   sendLobby();
   document.getElementById('howto-btn')!.onclick = () => toggleHowTo(true);
@@ -1496,7 +1504,7 @@ function renderLobby(): void {
     b.onclick = (ev) => {
       ev.stopPropagation();
       const m = members.find((x) => x.key === b.dataset.ren);
-      if (m) openRename(m);
+      if (m) openRename(m, true);
     };
   });
   ui.querySelectorAll<HTMLElement>('[data-mv]').forEach((b) => {
@@ -1550,7 +1558,7 @@ function startRace(
 ): void {
   closeShowroom();
   state = 'race';
-  nameEd.close();
+  names.closeAll();
   howTo.hidden = true;
   linkHelp.hidden = true;
   lastRace = { players, laps };
@@ -1818,10 +1826,6 @@ requestAnimationFrame(loop);
 
 window.addEventListener('keydown', (e) => {
   if (e.code === 'F2') view.setLook(view.look === 'modern' ? 'retro' : 'modern');
-  if (nameEd.open) {
-    nameEd.keydown(e);
-    return;
-  }
   if (!linkHelp.hidden) {
     if (['KeyI', 'Escape', 'Backspace', 'KeyB'].includes(e.code)) toggleLinkHelp(false);
     return;
@@ -1840,15 +1844,15 @@ window.addEventListener('keydown', (e) => {
     else if (['Escape', 'KeyO', 'Backspace'].includes(e.code)) toggleSettings(false);
     return;
   }
-  if (state === 'lobby' && e.code === 'KeyO') {
-    toggleSettings(true);
-    return;
+  if (state === 'lobby' && names.keydown(e)) return;
+  if (state === 'lobby' && !names.any) {
+    if (e.code === 'KeyO') return toggleSettings(true);
+    if (e.code === 'KeyH') toggleHowTo(true);
+    if (e.code === 'KeyI') toggleLinkHelp(true);
+    if (e.code === 'KeyM') return startTour();
   }
-  if (state === 'lobby' && e.code === 'KeyH') toggleHowTo(true);
-  if (state === 'lobby' && e.code === 'KeyM') startTour();
   if (state === 'lobby' && e.code === 'KeyG') toggleCup();
   else if (state === 'tour' && ['Escape', 'Backspace', 'KeyM', 'KeyB'].includes(e.code)) endTour();
-  if (state === 'lobby' && e.code === 'KeyI') toggleLinkHelp(true);
   if (state !== 'race') return;
   if (!paused) {
     if (e.code === 'Escape' || e.code === 'KeyP') pauseAction('toggle');
