@@ -25,6 +25,12 @@
       "at": 1798151397996
     },
     {
+      "name": "REX",
+      "vehicle": "Grandpa's Chevy",
+      "time": 496.333,
+      "at": 1798235876981
+    },
+    {
       "name": "HAUKEN",
       "vehicle": "'95 Corolla",
       "time": 496.417,
@@ -53,12 +59,6 @@
       "vehicle": "Batmobile",
       "time": 501.033,
       "at": 1798148267887
-    },
-    {
-      "name": "MASON",
-      "vehicle": "Batmobile",
-      "time": 501.383,
-      "at": 1798148267888
     }
   ],
   "middleEarth:2": [
