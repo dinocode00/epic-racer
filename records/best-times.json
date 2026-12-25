@@ -19,10 +19,22 @@
       "at": 1796343153141
     },
     {
+      "name": "REX",
+      "vehicle": "Kirk & Pam",
+      "time": 493.35,
+      "at": 1798236609414
+    },
+    {
       "name": "JAKE",
       "vehicle": "'89 Land Cruiser",
       "time": 494.183,
       "at": 1798151397996
+    },
+    {
+      "name": "KADE",
+      "vehicle": "Mach 5",
+      "time": 495.367,
+      "at": 1798236609415
     },
     {
       "name": "REX",
@@ -37,28 +49,16 @@
       "at": 1798151397997
     },
     {
+      "name": "T",
+      "vehicle": "Grandpa's Chevy",
+      "time": 498.667,
+      "at": 1798236609416
+    },
+    {
       "name": "WES",
       "vehicle": "Rose's Hot Wheel",
       "time": 498.817,
       "at": 1797630004122
-    },
-    {
-      "name": "DAD",
-      "vehicle": "Pod Racer",
-      "time": 499.083,
-      "at": 1797630004123
-    },
-    {
-      "name": "MASON",
-      "vehicle": "Kirk & Pam",
-      "time": 499.667,
-      "at": 1798149005192
-    },
-    {
-      "name": "JAKE",
-      "vehicle": "Batmobile",
-      "time": 501.033,
-      "at": 1798148267887
     }
   ],
   "middleEarth:2": [
