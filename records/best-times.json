@@ -178,6 +178,24 @@
   "verdigris-2:2": [
     {
       "name": "REX",
+      "vehicle": "'89 Land Cruiser",
+      "time": 322.017,
+      "at": 1798313633336
+    },
+    {
+      "name": "CHRIS",
+      "vehicle": "Westley's Hot Wheel",
+      "time": 322.317,
+      "at": 1798313633337
+    },
+    {
+      "name": "T",
+      "vehicle": "Mach 5",
+      "time": 331.433,
+      "at": 1798313633338
+    },
+    {
+      "name": "REX",
       "vehicle": "Grandpa's Chevy",
       "time": 337.067,
       "at": 1798294142054
@@ -193,6 +211,12 @@
       "vehicle": "DeLorean",
       "time": 362.3,
       "at": 1798294142056
+    },
+    {
+      "name": "WES",
+      "vehicle": "Mystery Machine",
+      "time": 372.967,
+      "at": 1798313633339
     }
   ],
   "verdigris:2": [
