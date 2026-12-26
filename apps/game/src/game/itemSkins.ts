@@ -41,12 +41,31 @@ export const SPECIAL_NAMES: Record<SpecialKind, ItemSkin> = {
 /** The Drefahl Farm: the shared items, with Angel Wings carrying you ahead. */
 const FARM: Record<ItemKind, ItemSkin> = { ...GENERIC, eagle: { icon: '🪽', name: 'Angel Wings' } };
 
+/** Verdigris Run: whatever the harbour, the mine and the old sea have lying about. */
+const VERDIGRIS: Record<ItemKind, ItemSkin> = {
+  boost: { icon: '💨', name: 'Tailwind' },
+  boost3: { icon: '💨', name: 'Tailwind ×3' },
+  shot: { icon: '🔩', name: 'Rivet gun' },
+  homing: { icon: '🧭', name: 'Compass rocket' },
+  trap: { icon: '⚓', name: 'Grapnel' },
+  shield: { icon: '🐚', name: 'Shell guard' },
+  whip: { icon: '⚡', name: 'Dry lightning' },
+  eagle: { icon: '🪁', name: 'Skysail' },
+  special: { icon: '⭐', name: 'Special' },
+};
+
 /** Vehicles that share a special's effect but give it their own name. */
 const VEHICLE_SPECIAL_NAMES: Record<string, ItemSkin> = {
   delorean: { icon: '⚡', name: '88 MPH' },
   mystery: { icon: '🐶', name: 'Zoinks! Rush' },
   chevy: { icon: '🛻', name: "Grandpa's Shortcut" },
   whitehorse: { icon: '💖', name: 'Love Burst' },
+};
+
+const SKINS: Record<string, Record<ItemKind, ItemSkin>> = {
+  middleEarth: MIDDLE_EARTH,
+  farm: FARM,
+  verdigris: VERDIGRIS,
 };
 
 export function itemSkin(
@@ -57,7 +76,7 @@ export function itemSkin(
 ): ItemSkin {
   if (kind === 'special' && special)
     return (vehicleId && VEHICLE_SPECIAL_NAMES[vehicleId]) || SPECIAL_NAMES[special];
-  return (trackId === 'middleEarth' ? MIDDLE_EARTH : trackId === 'farm' ? FARM : GENERIC)[kind];
+  return (SKINS[trackId] ?? GENERIC)[kind];
 }
 
 /** Icons cycled during the roulette. */

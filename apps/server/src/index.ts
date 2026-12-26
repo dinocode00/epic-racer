@@ -142,6 +142,8 @@ const TYPES: Record<string, string> = {
   '.json': 'application/json',
   '.png': 'image/png',
   '.glb': 'model/gltf-binary',
+  '.ktx2': 'image/ktx2',
+  '.wasm': 'application/wasm',
   '.svg': 'image/svg+xml',
   '.ico': 'image/x-icon',
   '.webmanifest': 'application/manifest+json',

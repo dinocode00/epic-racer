@@ -12,6 +12,7 @@ import {
 import { type LookName } from './render/look.ts';
 import { View } from './render/view.ts';
 import { preloadRigged } from './render/rigged.ts';
+import { preloadVerdigris } from './render/verdigris/materials.ts';
 import {
   GamepadSource,
   type InputSource,
@@ -1689,7 +1690,7 @@ const tvStep = (text: string) =>
   (window as { EpicTV?: { step?(text: string): void } }).EpicTV?.step?.(text);
 if (view.light) goLighter();
 tvStep('Loading the cars');
-await preloadRigged();
+await Promise.all([preloadRigged(), preloadVerdigris(view.renderer)]);
 tvStep(`Building ${trackById(trackId).def.name}`);
 if (params.get('scene') === 'showroom') {
   const ids = (params.get('vehicles') ?? 'pod,bat,nazgul').split(',');

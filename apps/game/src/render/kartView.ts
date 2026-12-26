@@ -11,6 +11,7 @@ import { angelWings } from './angelWings.ts';
 import { greatEagle } from './eagle.ts';
 import { DRIFT_COLORS, type Effects, flame } from './effects.ts';
 import { type VehicleModel, buildVehicle } from './vehicles.ts';
+import { skysail } from './verdigris/skysail.ts';
 
 const tmp = new THREE.Vector3();
 // Scratch values reused every frame (no per-frame garbage for the collector to clear up).
@@ -89,6 +90,9 @@ const lerpV = (
   t: number,
 ) => out.set(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t);
 
+/** What carries a kart forward and rescues it, by map (see the constructor). */
+export type Lift = 'eagle' | 'angel' | 'skysail';
+
 /** Visual twin of a simulated kart: interpolation, animation and effects. */
 export class KartView {
   readonly root = new THREE.Group();
@@ -103,7 +107,7 @@ export class KartView {
   readonly pos = new THREE.Vector3();
   readonly fwd = new THREE.Vector3(0, 0, -1);
   readonly up = new THREE.Vector3(0, 1, 0);
-  private eagle: ReturnType<typeof greatEagle> | null = null;
+  private eagle: { group: THREE.Group; flap: (t: number) => void } | null = null;
   private airPitch = 0;
 
   /** Bounding sphere of the model in kart-local space (long pods reach far ahead). */
@@ -113,12 +117,12 @@ export class KartView {
 
   /**
    * `lift`: what carries the kart forward (the lift-ahead item) and rescues it after a fall:
-   * the Great Eagles, or on the Drefahl Farm, Angel Wings.
+   * the Great Eagles, on the Drefahl Farm Angel Wings, on Verdigris Run a skysail.
    */
   constructor(
     vehicleId: string,
     color: string,
-    private lift: 'eagle' | 'angel' = 'eagle',
+    private lift: Lift = 'eagle',
   ) {
     this.model = buildVehicle(vehicleId, color);
     this.burstLook = BURST_LOOKS[vehicleId] ?? SPARK_BURST;
@@ -420,7 +424,7 @@ export class KartView {
       this.root.add(this.gold.group);
     }
     if (!this.gold) {
-      this.gold = greatEagle();
+      this.gold = this.lift === 'skysail' ? skysail() : greatEagle();
       this.gold.group.scale.setScalar(1.7);
       this.gold.group.traverse((o) => {
         const m = o as THREE.Mesh;
@@ -444,7 +448,7 @@ export class KartView {
       this.root.add(this.eagle.group);
     }
     if (!this.eagle) {
-      this.eagle = greatEagle();
+      this.eagle = this.lift === 'skysail' ? skysail() : greatEagle();
       this.eagle.group.scale.setScalar(1.6);
       this.root.add(this.eagle.group);
     }

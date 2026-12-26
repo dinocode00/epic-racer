@@ -87,12 +87,20 @@ export interface RoadStyle {
     tile: number;
     mirrorRight: boolean;
     bump?: () => THREE.Texture;
+    /** Fine surface detail (a normal map). */
+    normal?: () => THREE.Texture | null;
+    tint?: number;
   };
   kerbs: boolean;
   gantry: (f: Frame) => THREE.Object3D;
   /** Arc-length ranges that are bridges: no solid embankment underneath. */
   bridges?: [number, number][];
   padColor?: number;
+  /** Fine surface detail of the road (a normal map), and a colour to tint it. */
+  roadNormal?: () => THREE.Texture | null;
+  roadTint?: number;
+  /** Tyre-worn: darker ruts and dusty edges, 0..1 (for plain ground with no markings). */
+  worn?: number;
   /** Glowing map for the road surface (lava cracks). */
   roadEmissive?: () => THREE.Texture;
 }
@@ -130,12 +138,36 @@ function materialsFor(style: RoadStyle): Record<string, THREE.Material> {
     road.emissiveMap = style.roadEmissive();
     road.emissiveIntensity = 1.4;
   }
+  if (style.roadTint !== undefined) road.color.setHex(style.roadTint);
+  road.normalMap = style.roadNormal?.() ?? null;
+  if (style.worn) {
+    const across = road.map!.repeat.x;
+    road.onBeforeCompile = (sh) => {
+      sh.fragmentShader = sh.fragmentShader.replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+        {
+          float rx = abs(vMapUv.x / ${across.toFixed(3)} - 0.5) * 2.0;
+          float wob = 0.05 * sin(vMapUv.y * 0.61) + 0.02 * sin(vMapUv.y * 1.37);
+          float ruts = exp(-pow((rx - 0.24 + wob) / 0.09, 2.0)) + 0.7 * exp(-pow((rx - 0.58 - wob) / 0.1, 2.0));
+          float edge = smoothstep(0.8, 1.0, rx + wob);
+          diffuseColor.rgb *= 1.0 - ${style.worn!.toFixed(3)} * (0.45 * ruts - 0.3 * edge);
+        }`,
+      );
+    };
+    road.customProgramCacheKey = () => `worn-${across}-${style.worn}`;
+  }
   const under = new THREE.MeshStandardMaterial({
     color: 0xd8d6d0,
     roughness: 0.95,
     map: style.underside(),
   });
-  const barrier = new THREE.MeshStandardMaterial({ map: style.barrier.map(), roughness: 0.85 });
+  const barrier = new THREE.MeshStandardMaterial({
+    map: style.barrier.map(),
+    normalMap: style.barrier.normal?.() ?? null,
+    color: style.barrier.tint ?? 0xffffff,
+    roughness: 0.85,
+  });
   m = {
     road,
     under,
@@ -217,6 +249,7 @@ export function buildTrackMesh(
       if (!m) {
         m = new THREE.MeshStandardMaterial({
           map: st.road(),
+          normalMap: st.roadNormal?.() ?? null,
           color: 0xc8bca8,
           roughness: 0.8,
           side: THREE.DoubleSide,
@@ -322,7 +355,8 @@ function buildSegment(
   g.add(road);
 
   // --- Underside and embankment skirts (a thin deck on bridges and open edges) ---
-  const edge = open ? 0.3 : B.thickness;
+  // (Just inside a photo wall's outer face, or the two would flicker through each other.)
+  const edge = open ? 0.3 : B.thickness - (B.normal ? 0.06 : 0);
   const top = open ? 0 : B.height;
   const under = new THREE.Mesh(
     sweep(track, s0, s1, step, 10, (f, s) => {
@@ -364,6 +398,7 @@ function buildSegment(
   }
 
   // --- Barriers on both edges ---
+  const photo = !!B.normal; // a photo surface wraps over the top; painted ones have a cap line
   for (const side of [-1, 1]) {
     const wall = new THREE.Mesh(
       sweep(track, s0, s1, step, B.tile, (f) => {
@@ -375,7 +410,7 @@ function buildSegment(
           { p: off(f, a, 0), n: inward, u: 0.0 },
           { p: off(f, a, B.height), n: inward, u: 1.0 },
           { p: off(f, a, B.height), n: f.up, u: 0.99 },
-          { p: off(f, b, B.height), n: f.up, u: 0.99 },
+          { p: off(f, b, B.height), n: f.up, u: photo ? 1 + B.thickness / B.height : 0.99 },
           { p: off(f, b, B.height), n: outward, u: 1.0 },
           { p: off(f, b, -0.5), n: outward, u: 0.0 },
         ];

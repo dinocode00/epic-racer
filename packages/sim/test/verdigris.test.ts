@@ -6,7 +6,7 @@ import { VERDIGRIS } from '../src/tracks/verdigris.ts';
 const t = new Track(VERDIGRIS);
 const L = t.length;
 
-describe('Verdigris Run (blueprint)', () => {
+describe('Verdigris Run', () => {
   it('never runs into itself', () => {
     const clashes: string[] = [];
     for (let i = 0; i < t.count; i += 3)
@@ -19,6 +19,28 @@ describe('Verdigris Run (blueprint)', () => {
           clashes.push(`${(i * t.spacing).toFixed(0)}~${(j * t.spacing).toFixed(0)}`);
       }
     expect(clashes).toEqual([]);
+  });
+
+  it('is nearly all corners, and dark and winding down the mine', () => {
+    const turning = (s0: number, s1: number) => {
+      let sum = 0;
+      for (let s = s0; s < s1; s += 2) {
+        const a = t.frameAtS(s),
+          c = t.frameAtS(s + 2);
+        if (a.up.y > 0.8 && c.up.y > 0.8)
+          sum += Math.abs(
+            Math.atan2(
+              a.tan.x * c.tan.z - a.tan.z * c.tan.x,
+              a.tan.x * c.tan.x + a.tan.z * c.tan.z,
+            ),
+          );
+      }
+      return (sum * 180) / Math.PI;
+    };
+    expect(turning(0, L)).toBeGreaterThan(2800);
+    const [t0, t1] = VERDIGRIS.tunnels![0]!;
+    expect(t1 - t0).toBeGreaterThan(500);
+    expect(turning(t0, t1)).toBeGreaterThan(500);
   });
 
   it('has pads, kickers and power-ups clear of jumps and hazards', () => {
@@ -45,9 +67,9 @@ describe('Verdigris Run (blueprint)', () => {
   });
 
   it('every leap onto solid ground lands, however slow or fast', () => {
-    expect(VERDIGRIS.sureGaps!.length).toBe(3);
+    expect(VERDIGRIS.sureGaps!.length).toBe(4); // the pier, the mine mouth, Dry Falls, the bar
     for (const gap of VERDIGRIS.sureGaps!)
-      for (const speed of [8, 25, 45, 70]) {
+      for (const speed of [8, 25, 45, 58, 72]) {
         const race = new Race(VERDIGRIS, [{ vehicle: VEHICLES[2]!, human: true }], 1);
         for (let i = 0; i < 300; i++) race.step([neutralPad()]);
         const k = race.karts[0]!,

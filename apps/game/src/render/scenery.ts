@@ -66,6 +66,8 @@ export interface TerrainOpts {
   carves?: { pts: [number, number][]; width: number; depth: number }[];
   /** Rounded mounds (hobbit hills, the watchtower hill). */
   mounds?: { x: number; z: number; r: number; h: number }[];
+  /** Road leaning or climbing past this (its up's height, 0..1) leaves the ground alone. */
+  steepest?: number;
   /** Road sections that must not shape the ground (jumps, tunnels). */
   exclude?: (s: number) => boolean;
   /**
@@ -73,8 +75,11 @@ export interface TerrainOpts {
    * road point (-1 if none nearby), distance to the road edge and the default shape.
    */
   wild?: (x: number, z: number, s: number, d: number, base: number) => number;
-  /** Last word on the height (after road blending, mounds and carves). */
-  post?: (x: number, z: number, h: number) => number;
+  /**
+   * Last word on the height (after road blending, mounds and carves), given the arc length of
+   * the nearest road (-1 if none nearby) and the distance to its edge.
+   */
+  post?: (x: number, z: number, h: number, s: number, d: number) => number;
 }
 
 function distToPolyline(x: number, z: number, pts: [number, number][]): number {
@@ -132,7 +137,7 @@ export class Terrain {
       this.min.z = Math.min(this.min.z, f.pos.z);
       this.max.x = Math.max(this.max.x, f.pos.x);
       this.max.z = Math.max(this.max.z, f.pos.z);
-      if (f.up.y < 0.8) continue; // loops and walls don't shape the ground
+      if (f.up.y < (opts.steepest ?? 0.8)) continue; // loops and walls don't shape the ground
       if (opts.exclude?.(s)) continue;
       const lift = (f.width / 2) * Math.sqrt(Math.max(0, 1 - f.up.y * f.up.y));
       const p = { x: f.pos.x, z: f.pos.z, h: f.pos.y - lift - 0.25, hw: f.width / 2, s };
@@ -202,7 +207,7 @@ export class Terrain {
       const dc = distToPolyline(x, z, c.pts);
       h -= c.depth * (1 - smooth(dc, c.width * 0.5, c.width * 1.8));
     }
-    return o.post ? o.post(x, z, h) : h;
+    return o.post ? o.post(x, z, h, s, d) : h;
   }
 }
 
@@ -256,6 +261,10 @@ export interface TerrainLook {
     d: number,
   ) => { tint: [number, number, number]; splat: [number, number, number, number] };
   layers?: [() => THREE.Texture, () => THREE.Texture, () => THREE.Texture, () => THREE.Texture];
+  /** How far the coarse far-off ground hides under the detailed ground (deep for tall cliffs). */
+  sink?: number;
+  /** Fine surface detail (normal maps) for the first layer and the rock, if there is any. */
+  normals?: () => [THREE.Texture, THREE.Texture] | null;
 }
 
 /**
@@ -264,7 +273,10 @@ export interface TerrainLook {
  * layers are mixed with a rotated second sample and broad light/dark patches so the
  * tiling doesn't show.
  */
-function splatMaterial(layers: THREE.Texture[]): THREE.MeshStandardMaterial {
+function splatMaterial(
+  layers: THREE.Texture[],
+  normals: [THREE.Texture, THREE.Texture] | null = null,
+): THREE.MeshStandardMaterial {
   const mat = new THREE.MeshStandardMaterial({ map: layers[0], vertexColors: true, roughness: 1 });
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.map1 = { value: layers[1] };
@@ -307,8 +319,30 @@ function splatMaterial(layers: THREE.Texture[]): THREE.MeshStandardMaterial {
         float macro = 0.8 + 0.42 * dot(texture2D(map, vWPos.xz / 460.0 + 0.37).rgb, vec3(0.333));
         diffuseColor *= vec4(sampledDiffuseColor.rgb * macro, 1.0);`,
       );
+    if (!normals) return;
+    sh.uniforms.nrmGround = { value: normals[0] };
+    sh.uniforms.nrmRock = { value: normals[1] };
+    sh.fragmentShader = sh.fragmentShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nuniform sampler2D nrmGround;\nuniform sampler2D nrmRock;',
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        `{
+          // Bumps tilt the ground's normal in world space: rock from three sides, the rest flat.
+          vec2 g = (texture2D(nrmGround, wuv * 2.0).xy * 2.0 - 1.0) * (1.0 - vSplat.y);
+          vec2 rx = texture2D(nrmRock, vWPos.zy / 18.0).xy * 2.0 - 1.0;
+          vec2 ry = texture2D(nrmRock, vWPos.xz / 18.0).xy * 2.0 - 1.0;
+          vec2 rz = texture2D(nrmRock, vWPos.xy / 18.0).xy * 2.0 - 1.0;
+          vec3 wn = normalize(vWNor) + vec3(g.x, 0.0, g.y) * 0.9
+            + (vec3(0.0, rx.y, rx.x) * an.x + vec3(ry.x, 0.0, ry.y) * an.y
+              + vec3(rz.x, rz.y, 0.0) * an.z) * vSplat.y * 1.2;
+          normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz);
+        }`,
+      );
   };
-  mat.customProgramCacheKey = () => 'terrain-splat-2';
+  mat.customProgramCacheKey = () => (normals ? 'terrain-splat-n' : 'terrain-splat-2');
   return mat;
 }
 
@@ -385,7 +419,10 @@ function terrainMesh(
   let mat: THREE.MeshStandardMaterial;
   if (spl && look.layers) {
     geo.setAttribute('splat', new THREE.BufferAttribute(spl, 4));
-    mat = splatMaterial(look.layers.map((f) => f()));
+    mat = splatMaterial(
+      look.layers.map((f) => f()),
+      look.normals?.(),
+    );
   } else {
     mat = new THREE.MeshStandardMaterial({
       map: (look.grass ?? tex.grass)(),
@@ -423,7 +460,9 @@ export function buildTerrain(terrain: Terrain, look: TerrainLook = {}): THREE.Gr
   const coarse = range(-R, R, 50).map((v) => v + terrain.cx);
   const coarseZ = range(-R, R, 50).map((v) => v + terrain.cz);
   const inside = (x: number, z: number) => x > x0 + 60 && x < x1 - 60 && z > z0 + 60 && z < z1 - 60;
-  g.add(terrainMesh(terrain, look, coarse, coarseZ, (x, z) => (inside(x, z) ? 40 : 0)));
+  g.add(
+    terrainMesh(terrain, look, coarse, coarseZ, (x, z) => (inside(x, z) ? (look.sink ?? 40) : 0)),
+  );
   return g;
 }
 

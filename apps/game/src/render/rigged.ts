@@ -19,6 +19,7 @@ import podracerGlb from './models/podracer.glb?url';
 import roseGlb from './models/rose.glb?url';
 import pumpkinsGlb from './models/pumpkins.glb?url';
 import tractorsGlb from './models/tractors.glb?url';
+import verdigrisGlb from './models/verdigris.glb?url';
 import whitehorseGlb from './models/whitehorse.glb?url';
 import { wraithCloak } from './nazgul.ts';
 
@@ -62,6 +63,7 @@ export async function preloadRigged(): Promise<void> {
     ['nitemare', nitemareGlb],
     ['rose', roseGlb],
     ['whitehorse', whitehorseGlb],
+    ['verdigris', verdigrisGlb],
   ] as const;
   // Download them all at once, then parse one at a time (in order, as before).
   const downloads = files.map(([, url]) => download(url));
