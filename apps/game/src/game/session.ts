@@ -172,7 +172,7 @@ export class RaceSession {
               '#28c4c4',
               '#f070b0',
             ][i % 8]!,
-        track.id === 'farm' ? 'angel' : 'eagle',
+        track.id === 'farm' ? 'angel' : track.id === 'verdigris' ? 'skysail' : 'eagle',
       );
       this.world.scene.add(v.root);
       return v;

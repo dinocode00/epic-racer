@@ -37,6 +37,10 @@ export interface Theme {
   terrainLook: TerrainLook;
   road: (track: Track) => RoadStyle;
   foliage: { count: number; pineShare: number };
+  /** Colour of the ground as mirrored in paint and chrome (grass green unless given). */
+  mirrored?: number;
+  /** Roadside grass (yes unless false: a desert has none). */
+  grass?: boolean;
   /** Areas where trees must not grow (props, water). */
   keepOut?: (track: Track) => (x: number, z: number) => boolean;
   grandstand: boolean;

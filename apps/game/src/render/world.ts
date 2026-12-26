@@ -60,7 +60,7 @@ export class World {
       envScene.add(buildSky(theme.sky.top, theme.sky.horizon, theme.sunDir));
       const ground = new THREE.Mesh(
         new THREE.CircleGeometry(3000, 16).rotateX(-Math.PI / 2),
-        new THREE.MeshBasicMaterial({ color: 0x4a6b32 }),
+        new THREE.MeshBasicMaterial({ color: theme.mirrored ?? 0x4a6b32 }),
       );
       ground.position.y = -20;
       envScene.add(ground);
@@ -111,7 +111,7 @@ export class World {
       }),
     );
     // Roadside grass (skipped on ?quality=low and light graphics, for slower machines).
-    if (!LOW_QUALITY) {
+    if (!LOW_QUALITY && theme.grass !== false) {
       const grass = buildGrass(this.terrain, track, theme.terrainPaint?.(track));
       this.grass = grass;
       s.add(grass);

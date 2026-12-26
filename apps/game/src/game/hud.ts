@@ -8,6 +8,13 @@ const ordinal = (n: number): string => {
   return n + `<sup>${s[(v - 20) % 10] ?? s[v] ?? s[0]}</sup>`;
 };
 
+/** What carries a kart off a broken bridge, and forward (the lift item), where it's no eagle. */
+const CAUGHT: Record<string, string> = {
+  farm: '🪽 Caught! Carried across…',
+  verdigris: '🪁 A skysail caught you! Carried across…',
+};
+const LIFTED: Record<string, string> = { farm: '🪽 Angel Wings!', verdigris: '🪁 Skysail!' };
+
 /** Heads-up display for one player's viewport. */
 export class Hud {
   readonly el: HTMLDivElement;
@@ -96,11 +103,9 @@ export class Hud {
     const active = k.special
       ? `${itemSkin(this.trackId, 'special', k.special.kind, k.vehicle.id).icon} ${itemSkin(this.trackId, 'special', k.special.kind, k.vehicle.id).name}!`
       : k.carry
-        ? this.trackId === 'farm'
-          ? '🪽 Caught! Carried across…'
-          : '🦅 An eagle caught you! Carried across…'
+        ? (CAUGHT[this.trackId] ?? '🦅 An eagle caught you! Carried across…')
         : k.eagleTime > 0
-          ? (this.trackId === 'farm' ? '🪽 Angel Wings!' : '🦅 The Eagles are coming!') +
+          ? (LIFTED[this.trackId] ?? '🦅 The Eagles are coming!') +
             (k.eagleChase ? ' Catching up…' : '')
           : '';
     const threat =

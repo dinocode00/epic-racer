@@ -1,10 +1,11 @@
 import type { TrackDef } from '@epic/shared';
-import { FARM_MARKS, FARM_TRACK, MIDDLE_EARTH, PROVING, SHIRE } from '@epic/sim';
+import { FARM_MARKS, FARM_TRACK, MIDDLE_EARTH, PROVING, SHIRE, VERDIGRIS } from '@epic/sim';
 import DRAFT from '../farm/racetrackDraft.json';
 import { FARM_THEME } from '../farm/raceEnv.ts';
 import { MIDDLE_EARTH_THEME } from '../render/middleEarth/theme.ts';
 import { SHIRE_THEME } from '../render/props/shire.ts';
 import { PROVING_THEME, type Theme } from '../render/themes.ts';
+import { VERDIGRIS_THEME } from '../render/verdigris/theme.ts';
 
 export interface TrackEntry {
   def: TrackDef;
@@ -33,6 +34,20 @@ const ME_NAMES: Record<string, string> = {
   deadMarshes: 'The Dead Marshes',
 };
 
+const VG_NAMES: Record<string, string> = {
+  windwharf: 'Windwharf',
+  mirrorPan: 'The Mirror Pan',
+  ribbonSlot: 'The Ribbon Slot',
+  blackvein: 'The Blackvein',
+  nautilus: 'The Nautilus',
+  glassField: 'The Glass Field',
+  aqueduct: 'The Aqueduct',
+  sunmirrors: 'Sunmirrors',
+  dryFalls: 'The Dry Falls',
+  narrows: 'The Narrows',
+  hullgrave: 'Hullgrave',
+};
+
 export const TRACKS: TrackEntry[] = [
   {
     def: FARM_TRACK,
@@ -51,6 +66,14 @@ export const TRACKS: TrackEntry[] = [
     stops: (MIDDLE_EARTH.regions ?? [])
       .slice(0, -1)
       .map(([id, s]) => ({ s, name: ME_NAMES[id] ?? id })),
+  },
+  {
+    def: VERDIGRIS,
+    theme: VERDIGRIS_THEME,
+    blurb: 'Flat out over a dried-up copper sea: canyons, a pitch-dark mine and huge leaps',
+    stops: (VERDIGRIS.regions ?? [])
+      .slice(0, -1)
+      .map(([id, s]) => ({ s, name: VG_NAMES[id] ?? id })),
   },
   { def: SHIRE, theme: SHIRE_THEME, blurb: 'Rolling hills, hobbit holes and a stone bridge' },
   { def: PROVING, theme: PROVING_THEME, blurb: 'Gray-box test track with a loop' },

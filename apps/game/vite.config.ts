@@ -2,7 +2,8 @@ import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 export default defineConfig({
   base: './', // relative, so the build also runs from any static host
-  assetsInclude: ['**/*.glb'], // Blender models: files next to the script (render/rigged.ts)
+  // Files next to the script: Blender models (render/rigged.ts), photo textures (render/verdigris).
+  assetsInclude: ['**/*.glb', '**/*.ktx2'],
   build: {
     outDir: 'dist',
     emptyOutDir: true,
