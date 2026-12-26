@@ -175,6 +175,26 @@
       "at": 1798152254464
     }
   ],
+  "verdigris-2:2": [
+    {
+      "name": "REX",
+      "vehicle": "Grandpa's Chevy",
+      "time": 337.067,
+      "at": 1798294142054
+    },
+    {
+      "name": "W",
+      "vehicle": "Nazgûl",
+      "time": 361.167,
+      "at": 1798294142055
+    },
+    {
+      "name": "ROSE",
+      "vehicle": "DeLorean",
+      "time": 362.3,
+      "at": 1798294142056
+    }
+  ],
   "verdigris:2": [
     {
       "name": "REX",
