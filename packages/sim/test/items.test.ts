@@ -5,10 +5,10 @@ import {
   type ItemKind,
   type KartState,
   MIDDLE_EARTH,
-  PROVING,
   Race,
   clone,
 } from '../src/index.ts';
+import { PROVING } from './tracks/proving.ts';
 
 /** Human karts on the proving ground's start straight, already racing. */
 function setup(ids: string[], at: [number, number][]) {

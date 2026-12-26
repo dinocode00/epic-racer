@@ -1,12 +1,11 @@
 // Render a top-down SVG map of a track, coloured by height, with landmark labels.
-// Usage: npx tsx tools/trackmap/trackmap.ts shire out.svg
+// Usage: npx tsx tools/trackmap/trackmap.ts verdigris out.svg
 import { writeFileSync } from 'node:fs';
-import { ME_MARKS, ME_REGIONS, MIDDLE_EARTH, PROVING, SHIRE, SHIRE_MARKS, Track } from '../../packages/sim/src/index.ts';
+import { ME_MARKS, ME_REGIONS, MIDDLE_EARTH, Track, VERDIGRIS } from '../../packages/sim/src/index.ts';
 
-const [, , id = 'shire', out = 'track.svg'] = process.argv;
+const [, , id = 'verdigris', out = 'track.svg'] = process.argv;
 const defs = {
-  shire: { def: SHIRE, marks: SHIRE_MARKS, regions: [] as [string, number][] },
-  proving: { def: PROVING, marks: {} as Record<string, number>, regions: [] as [string, number][] },
+  verdigris: { def: VERDIGRIS, marks: VERDIGRIS.marks ?? {}, regions: (VERDIGRIS.regions ?? []) as [string, number][] },
   middleEarth: { def: MIDDLE_EARTH, marks: ME_MARKS, regions: ME_REGIONS },
 };
 const { def, marks, regions } = defs[id as keyof typeof defs];

@@ -1,10 +1,9 @@
-import { TrackBuilder } from '../builder.ts';
-import { M } from '../dmath.ts';
+import { TrackBuilder } from '../../src/builder.ts';
+import { M } from '../../src/dmath.ts';
 
 /**
- * Proving Grounds: the gray-box test track. A banked rectangle with a hill,
- * a long sweeper and a full vertical loop that proves track-relative gravity
- * (the same system the Inception "Paris Fold" will use).
+ * Proving Grounds: a small bare course for the tests, a banked rectangle with a hill, a long
+ * sweeper and a full loop. (Not a map in the game.)
  */
 export const PROVING = (() => {
   const A = 170,

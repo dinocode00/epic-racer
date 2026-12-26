@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { type PadState, VEHICLES, neutralPad } from '@epic/shared';
-import { PROVING, Race, type KartState, clone, dot, spinOut } from '../src/index.ts';
+import { Race, type KartState, clone, dot, spinOut } from '../src/index.ts';
+import { PROVING } from './tracks/proving.ts';
 
 /** Two human karts on the proving ground's start straight, already racing. */
 function duel(sA: number, sB: number, latA = 0, latB = 0) {

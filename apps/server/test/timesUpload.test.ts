@@ -81,11 +81,11 @@ describe('uploading the best times to GitHub', () => {
   });
 
   it("keeps the times already on GitHub, and hands them to this computer's board", async () => {
-    const gh = fakeGitHub({ 'shire:3': [t('Westley', 120, 5)] });
+    const gh = fakeGitHub({ 'verdigris:2': [t('Westley', 120, 5)] });
     const { u, merged } = uploader({ 'farm:2': [t('Rex', 92.31, 1)] }, gh);
     await u.sync();
-    expect(merged[0]!['shire:3']).toHaveLength(1);
-    expect(Object.keys(gh.board()).sort()).toEqual(['farm:2', 'shire:3']);
+    expect(merged[0]!['verdigris:2']).toHaveLength(1);
+    expect(Object.keys(gh.board()).sort()).toEqual(['farm:2', 'verdigris:2']);
   });
 
   it('when the file changes on GitHub meanwhile, it reads it again and merges', async () => {

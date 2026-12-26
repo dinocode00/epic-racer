@@ -6,10 +6,10 @@ import {
   MIDDLE_EARTH,
   Netplay,
   Race,
-  SHIRE,
   decodeData,
   encodeData,
 } from '../src/index.ts';
+import { SHIRE } from './tracks/shire.ts';
 import type { TrackDef } from '@epic/shared';
 
 /** 4 AI racers at the front, then 4 players: two on laptop A, two on laptop B. */

@@ -83,7 +83,8 @@ export interface DressContext {
   terrain: Terrain;
 }
 
-export const PROVING_THEME: Theme = {
+/** Plain green land under a blue sky: what a theme builds on. */
+export const BASE_THEME: Theme = {
   sky: { top: 0x3d7fd6, horizon: 0xcfe6f7 },
   fog: { color: 0xcfe6f7, near: 260, far: 2200 },
   sunDir: new THREE.Vector3(0.35, 0.82, -0.3).normalize(),
