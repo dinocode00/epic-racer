@@ -183,6 +183,12 @@
       "at": 1798292266216
     },
     {
+      "name": "REX",
+      "vehicle": "Rose's Hot Wheel",
+      "time": 324.617,
+      "at": 1798292774379
+    },
+    {
       "name": "ROSE",
       "vehicle": "Pod Racer",
       "time": 330.333,
@@ -193,6 +199,18 @@
       "vehicle": "Westley's Hot Wheel",
       "time": 331.067,
       "at": 1798292266218
+    },
+    {
+      "name": "ROSE",
+      "vehicle": "Rose's Hot Wheel",
+      "time": 332.317,
+      "at": 1798292774380
+    },
+    {
+      "name": "W",
+      "vehicle": "Rose's Hot Wheel",
+      "time": 361.783,
+      "at": 1798292774381
     }
   ]
 }
