@@ -25,6 +25,12 @@
       "at": 1798246613001
     },
     {
+      "name": "REX",
+      "vehicle": "Rose's Hot Wheel",
+      "time": 487.117,
+      "at": 1798314221594
+    },
+    {
       "name": "H-AUKY",
       "vehicle": "Rose's Hot Wheel",
       "time": 487.917,
@@ -53,12 +59,6 @@
       "vehicle": "Grandpa's Chevy",
       "time": 496.333,
       "at": 1798235876981
-    },
-    {
-      "name": "HAUKEN",
-      "vehicle": "'95 Corolla",
-      "time": 496.417,
-      "at": 1798151397997
     }
   ],
   "middleEarth:2": [
