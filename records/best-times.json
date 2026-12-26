@@ -174,5 +174,25 @@
       "time": 136.95,
       "at": 1798152254464
     }
+  ],
+  "verdigris:2": [
+    {
+      "name": "REX",
+      "vehicle": "Pod Racer",
+      "time": 317.133,
+      "at": 1798292266216
+    },
+    {
+      "name": "ROSE",
+      "vehicle": "Pod Racer",
+      "time": 330.333,
+      "at": 1798292266217
+    },
+    {
+      "name": "W",
+      "vehicle": "Westley's Hot Wheel",
+      "time": 331.067,
+      "at": 1798292266218
+    }
   ]
 }
