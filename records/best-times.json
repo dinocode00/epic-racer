@@ -21,6 +21,18 @@
     {
       "name": "REX",
       "vehicle": "Kirk & Pam",
+      "time": 487.017,
+      "at": 1798246613001
+    },
+    {
+      "name": "H-AUKY",
+      "vehicle": "Rose's Hot Wheel",
+      "time": 487.917,
+      "at": 1798246613002
+    },
+    {
+      "name": "REX",
+      "vehicle": "Kirk & Pam",
       "time": 493.35,
       "at": 1798236609414
     },
@@ -47,18 +59,6 @@
       "vehicle": "'95 Corolla",
       "time": 496.417,
       "at": 1798151397997
-    },
-    {
-      "name": "T",
-      "vehicle": "Grandpa's Chevy",
-      "time": 498.667,
-      "at": 1798236609416
-    },
-    {
-      "name": "WES",
-      "vehicle": "Rose's Hot Wheel",
-      "time": 498.817,
-      "at": 1797630004122
     }
   ],
   "middleEarth:2": [
