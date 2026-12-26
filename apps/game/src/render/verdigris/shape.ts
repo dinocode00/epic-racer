@@ -87,9 +87,15 @@ export class Shape {
   readonly mine: [number, number];
   readonly bridge: [number, number];
   private minePts: { x: number; z: number; y: number; s: number }[] = [];
+  private roadPts: { x: number; z: number; s: number }[] = [];
+  private rooms = new Map<number, number>();
 
   constructor(readonly track: Track) {
     const m = track.def.marks!;
+    for (let s = 0; s < track.length; s += 3) {
+      const p = track.frameAtS(s).pos;
+      this.roadPts.push({ x: p.x, z: p.z, s });
+    }
     this.mine = track.def.tunnels![0]!;
     const open = track.def.open ?? [];
     this.bridge = [open[0]![0], open[open.length - 1]![1]];
@@ -111,7 +117,7 @@ export class Shape {
       {
         // Below the Dry Falls: a wide plunge basin closing in to the gorge of the Narrows.
         s0: fallsGap![0] + 7,
-        s1: m.barLeap! + 4,
+        s1: m.rockLeap! + 4,
         ease: [1, 60],
         gap: (s, side) =>
           mix(30, 3.8, smooth(s, m.fallsRunout! + 20, m.narrows! + 10)) +
@@ -128,6 +134,15 @@ export class Shape {
         foot: (s) =>
           Math.max(0, track.frameAtS(s).pos.y - bottom) *
           (1 - smooth(s, m.fallsRunout! - 20, m.fallsRunout! + 20)),
+      },
+      {
+        // The Crystal Canyon: tight and tall, twisting all the way home.
+        s0: m.crystalWalls! - 8,
+        s1: m.canyonMouth! - 6,
+        ease: [50, 60],
+        gap: (s, side) => 3.9 + 4.2 * noise(s / 33, side * 8 + 4),
+        height: (s, side) =>
+          33 + 26 * noise(s / 80, side * 6 + 5) + 8 * noise(s / 20, side * 4 + 1),
       },
     ];
 
@@ -158,9 +173,42 @@ export class Shape {
     for (const c of this.canyons) {
       if (s < c.s0 || s > c.s1) continue;
       const k = Math.min(smooth(s - c.s0, 0, c.ease[0]), smooth(c.s1 - s, 0, c.ease[1]));
-      return { gap: c.gap(s, side), height: c.height(s, side) * k, foot: c.foot?.(s) ?? 0 };
+      const half = this.track.frameAtS(s).width / 2;
+      return {
+        gap: Math.min(c.gap(s, side), Math.max(1.8, this.room(s, side) - half - 0.6)),
+        height: c.height(s, side) * k,
+        foot: c.foot?.(s) ?? 0,
+      };
     }
     return null;
+  }
+
+  /**
+   * How far out from the road's centre line at `s` a point can go before some other stretch of
+   * the road is nearer: on the inside of a hairpin, half way to the other leg of it. Walls stop
+   * there, or they would fold over or stand in the road.
+   */
+  room(s: number, side: number): number {
+    const i = Math.round(s);
+    const key = i * 2 + (side > 0 ? 1 : 0);
+    const known = this.rooms.get(key);
+    if (known !== undefined) return known;
+    const f = this.track.frameAtS(i);
+    const l = Math.hypot(f.right.x, f.right.z) || 1;
+    const rx = (f.right.x / l) * side,
+      rz = (f.right.z / l) * side;
+    const FAR = 64;
+    const near = this.roadPts.filter(
+      (p) => Math.abs(p.x - f.pos.x) < FAR * 2 && Math.abs(p.z - f.pos.z) < FAR * 2,
+    );
+    let r = f.width / 2 + 1;
+    for (; r < FAR; r += 0.75) {
+      const x = f.pos.x + rx * r,
+        z = f.pos.z + rz * r;
+      if (near.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < (r - 0.45) ** 2)) break;
+    }
+    this.rooms.set(key, r);
+    return r;
   }
 
   /** Which side of the road at `s` a point is on, and how far from its centre line. */

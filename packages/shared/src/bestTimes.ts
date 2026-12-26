@@ -15,7 +15,12 @@ export interface BestTime {
 export type BestTimes = Record<string, BestTime[]>;
 
 export const BEST_TIMES_KEPT = 10;
-export const bestTimesKey = (track: string, laps: number) => `${track}:${laps}`;
+/**
+ * Tracks whose route has changed enough that old times can't be compared: they start a fresh
+ * board under a new name. (The old board stays in the file.)
+ */
+const NEW_ROUTE: Record<string, string> = { verdigris: 'verdigris-2' };
+export const bestTimesKey = (track: string, laps: number) => `${NEW_ROUTE[track] ?? track}:${laps}`;
 
 const valid = (e: unknown): e is BestTime => {
   const t = e as BestTime;

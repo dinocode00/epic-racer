@@ -11,9 +11,9 @@ const ordinal = (n: number): string => {
 /** What carries a kart off a broken bridge, and forward (the lift item), where it's no eagle. */
 const CAUGHT: Record<string, string> = {
   farm: '🪽 Caught! Carried across…',
-  verdigris: '🪁 A skysail caught you! Carried across…',
+  verdigris: '🌪️ A whirlwind caught you! Carried across…',
 };
-const LIFTED: Record<string, string> = { farm: '🪽 Angel Wings!', verdigris: '🪁 Skysail!' };
+const LIFTED: Record<string, string> = { farm: '🪽 Angel Wings!', verdigris: '🌪️ Whirlwind!' };
 
 /** Heads-up display for one player's viewport. */
 export class Hud {

@@ -9,6 +9,7 @@ import type { View, Viewport } from '../render/view.ts';
 import type { Theme } from '../render/themes.ts';
 import { RaceWarmup } from '../render/warmup.ts';
 import { World } from '../render/world.ts';
+import { showOnScreen } from '../render/verdigris/screen.ts';
 import { ChaseCam } from './camera.ts';
 import { Hud } from './hud.ts';
 import { Minimap } from './minimap.ts';
@@ -172,7 +173,7 @@ export class RaceSession {
               '#28c4c4',
               '#f070b0',
             ][i % 8]!,
-        track.id === 'farm' ? 'angel' : track.id === 'verdigris' ? 'skysail' : 'eagle',
+        track.id === 'farm' ? 'angel' : track.id === 'verdigris' ? 'whirlwind' : 'eagle',
       );
       this.world.scene.add(v.root);
       return v;
@@ -223,6 +224,20 @@ export class RaceSession {
     if (this.net)
       this.net.onCorrect = (moved) =>
         moved.forEach(([x, y, z], i) => (x || y || z) && this.views[i]!.correct(x, y, z));
+    // Verdigris Run's big screen shows the race as it stands.
+    showOnScreen(() => ({
+      time: this.race.time,
+      laps: this.race.laps,
+      racers: this.race.karts.map((k, i) => ({
+        name: this.names[i]!,
+        color: this.colors[i]!,
+        place: k.place,
+        lap: this.race.lapOf(k),
+        finished: k.finished,
+        x: k.pos.x,
+        z: k.pos.z,
+      })),
+    }));
     this.startWarmup();
   }
 
@@ -521,6 +536,7 @@ export class RaceSession {
   }
 
   dispose(): void {
+    showOnScreen(null);
     this.hudRoot.innerHTML = '';
     disposeScene(this.world.scene);
   }

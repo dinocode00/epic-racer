@@ -10,7 +10,7 @@ import { colourMap, surface } from './materials.ts';
 import { mix, noise, rough, shapeOf, smooth } from './shape.ts';
 
 /**
- * The Blackvein: an old copper mine, nearly dark. The only light is a lamp hung every so often
+ * The Blackvein: an old crystal mine, nearly dark. The only light is a lamp hung every so often
  * and the crystals glowing violet in the seams, and all of it is painted into the rock when the map
  * is built (no real lights: each would slow down everything else drawn).
  */
@@ -27,7 +27,7 @@ export function dressMine(ctx: DressContext): Hook {
   const [t0, t1] = S.mine;
   const mouth = (s: number) => Math.min(smooth(s, t0 - 2, t0 + 26), 1 - smooth(s, t1 - 26, t1 + 2));
   const half = (s: number, side: number) =>
-    mix(9.2, 9.6 + 4.2 * noise(s / 23, side * 5 + 8), mouth(s));
+    Math.min(mix(9.2, 9.6 + 4.2 * noise(s / 23, side * 5 + 8), mouth(s)), S.room(s, side) - 1.6);
   const roof = (s: number) => mix(9.5, 8.2 + 7 * noise(s / 41, 3) ** 2, mouth(s));
 
   // ---- Props every so often, a lamp on every third.

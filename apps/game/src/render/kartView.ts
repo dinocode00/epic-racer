@@ -11,7 +11,7 @@ import { angelWings } from './angelWings.ts';
 import { greatEagle } from './eagle.ts';
 import { DRIFT_COLORS, type Effects, flame } from './effects.ts';
 import { type VehicleModel, buildVehicle } from './vehicles.ts';
-import { skysail } from './verdigris/skysail.ts';
+import { whirlwind } from './verdigris/whirlwind.ts';
 
 const tmp = new THREE.Vector3();
 // Scratch values reused every frame (no per-frame garbage for the collector to clear up).
@@ -91,7 +91,7 @@ const lerpV = (
 ) => out.set(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t);
 
 /** What carries a kart forward and rescues it, by map (see the constructor). */
-export type Lift = 'eagle' | 'angel' | 'skysail';
+export type Lift = 'eagle' | 'angel' | 'whirlwind';
 
 /** Visual twin of a simulated kart: interpolation, animation and effects. */
 export class KartView {
@@ -117,7 +117,7 @@ export class KartView {
 
   /**
    * `lift`: what carries the kart forward (the lift-ahead item) and rescues it after a fall:
-   * the Great Eagles, on the Drefahl Farm Angel Wings, on Verdigris Run a skysail.
+   * the Great Eagles, on the Drefahl Farm Angel Wings, on Verdigris Run a whirlwind.
    */
   constructor(
     vehicleId: string,
@@ -423,8 +423,12 @@ export class KartView {
       this.gold.group.scale.setScalar(1.3);
       this.root.add(this.gold.group);
     }
+    if (!this.gold && this.lift === 'whirlwind') {
+      this.gold = whirlwind(true);
+      this.root.add(this.gold.group);
+    }
     if (!this.gold) {
-      this.gold = this.lift === 'skysail' ? skysail() : greatEagle();
+      this.gold = greatEagle();
       this.gold.group.scale.setScalar(1.7);
       this.gold.group.traverse((o) => {
         const m = o as THREE.Mesh;
@@ -447,8 +451,12 @@ export class KartView {
       this.eagle.group.scale.setScalar(1.3);
       this.root.add(this.eagle.group);
     }
+    if (!this.eagle && this.lift === 'whirlwind') {
+      this.eagle = whirlwind();
+      this.root.add(this.eagle.group);
+    }
     if (!this.eagle) {
-      this.eagle = this.lift === 'skysail' ? skysail() : greatEagle();
+      this.eagle = greatEagle();
       this.eagle.group.scale.setScalar(1.6);
       this.root.add(this.eagle.group);
     }

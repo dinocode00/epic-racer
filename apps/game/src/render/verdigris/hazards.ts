@@ -16,7 +16,7 @@ import { MAT } from '../modelKit.ts';
 import * as tex from '../textures.ts';
 import { beamPicture, onlyNear } from './air.ts';
 import { Parts, metres, put } from './kit.ts';
-import { glassMaterial, landYacht, shardGeometry } from './lands.ts';
+import { AMBER, Crystals, MAGENTA, ROSE, VIOLET } from './crystals.ts';
 import { surface } from './materials.ts';
 
 /** The things to dodge on Verdigris Run (see render/hazardViews.ts). */
@@ -156,24 +156,28 @@ const oreBucket = () => {
   return g;
 };
 
-const anchor = () => {
+/** A great bunch of crystals hanging point down. */
+const crystalPendulum = () => {
   const g = new THREE.Group();
+  const c = new Crystals();
+  c.point(0, V(0, 4.1, 0), V(0.05, -1, 0), 4.1, 2.1, ROSE, 1.15);
+  for (let i = 0; i < 7; i++) {
+    const a = i * 0.9;
+    c.point(
+      0,
+      V(Math.cos(a) * 0.4, 3.9, Math.sin(a) * 0.4),
+      V(Math.cos(a) * 0.55, -1, Math.sin(a) * 0.55),
+      2.1 + (i % 3) * 0.6,
+      0.95,
+      [MAGENTA, VIOLET, AMBER][i % 3]!,
+      1.1,
+    );
+  }
+  c.into(g);
   const parts = new Parts();
   const iron = surface('rust', { metalness: 0.35 });
-  parts.add(iron, metres(new THREE.CylinderGeometry(0.22, 0.3, 3.6, 10).translate(0, 2.1, 0), 2));
-  parts.add(
-    iron,
-    metres(new THREE.TorusGeometry(1.7, 0.27, 8, 20, Math.PI).rotateZ(Math.PI), 2),
-    put(V(0, 2, 0)),
-  );
-  parts.add(
-    iron,
-    metres(new THREE.CylinderGeometry(0.17, 0.17, 2.6, 8).rotateX(Math.PI / 2), 2),
-    put(V(0, 3.4, 0)),
-  );
-  parts.add(iron, new THREE.TorusGeometry(0.38, 0.1, 8, 16), put(V(0, 4.15, 0)));
-  for (const s of [-1, 1])
-    parts.add(iron, metres(new THREE.ConeGeometry(0.55, 1, 4), 2), put(V(s * 1.7, 2.25, 0)));
+  parts.add(iron, metres(new THREE.CylinderGeometry(0.95, 1.15, 0.8, 9).translate(0, 4.1, 0), 2));
+  parts.add(iron, new THREE.TorusGeometry(0.4, 0.11, 8, 16), put(V(0, 4.75, 0)));
   parts.into(g);
   return g;
 };
@@ -288,27 +292,27 @@ const stampPress: Make = () => {
   };
 };
 
-const glassSpire = () => {
+/** A crystal standing in the road, with smaller ones round its foot. */
+const crystalSpire = () => {
   const g = new THREE.Group();
-  const parts = new Parts();
-  const shard = shardGeometry();
-  parts.add(glassMaterial(), shard, put(V(0, -0.4, 0), 0.4, V(2.3, 9.5, 2.3)));
-  for (let i = 0; i < 5; i++) {
-    const a = i * 1.26;
-    parts.add(
-      glassMaterial(),
-      shard,
-      put(V(Math.cos(a) * 0.8, -0.4, Math.sin(a) * 0.8), i * 2, V(1.1, 3 + (i % 3) * 1.2, 1.1), [
-        Math.sin(a) * 0.4,
-        -Math.cos(a) * 0.4,
-      ]),
+  const c = new Crystals();
+  c.point(0, V(0, -0.4, 0), V(0.04, 1, 0.02), 9.5, 2.4, ROSE);
+  for (let i = 0; i < 6; i++) {
+    const a = i * 1.05;
+    c.point(
+      0,
+      V(Math.cos(a) * 0.7, -0.4, Math.sin(a) * 0.7),
+      V(Math.cos(a) * 0.38, 1, Math.sin(a) * 0.38),
+      2.6 + (i % 3) * 1.1,
+      1.05,
+      [AMBER, MAGENTA, ROSE][i % 3]!,
     );
   }
-  parts.into(g);
+  c.into(g);
   return g;
 };
 
-/** Lightning out of a clear sky: the sand sings, then it strikes. */
+/** Lightning out of a clear sky: the crystals sing, then it strikes. */
 const lightning: Make = () => {
   const root = new THREE.Group();
   const ring = telegraph(2.6);
@@ -369,7 +373,7 @@ const lightning: Make = () => {
   };
 };
 
-/** A blaze of sunlight thrown by the mirrors, sweeping over the road. */
+/** A blaze of sunlight thrown by the prisms, sweeping over the road. */
 const sunBeam: Make = (h0) => {
   const root = new THREE.Group();
   const glow = (color: number, opacity: number) =>
@@ -493,19 +497,14 @@ const dustDevil: Make = () => {
 };
 
 export const VERDIGRIS_HAZARDS: Record<string, Make> = {
-  landYacht: rider(() => {
-    const y = landYacht(0xd8573a);
-    y.rotation.order = 'YXZ';
-    return { group: y, animate: (t) => void (y.rotation.z = Math.sin(t * 1.4) * 0.06) };
-  }, 'lat'),
   geyser,
   oreBucket: swinging(oreBucket, 13),
   gust,
   oreCart: rider(oreCart, 's'),
   stampPress,
-  glassSpire: simple(glassSpire),
+  crystalSpire: simple(crystalSpire),
   lightning,
   sunBeam,
   dustDevil,
-  anchor: swinging(anchor, 14),
+  crystalPendulum: swinging(crystalPendulum, 14),
 };

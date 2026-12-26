@@ -125,7 +125,7 @@ export function dressAir(ctx: DressContext): Hook {
       0.13,
       [70, 15],
       [0.25, 0.6, 0.9].map((k) => {
-        const s = mix(m.mirrorPan!, m.ribbonSlot!, k);
+        const s = mix(m.flats!, m.ribbonSlot!, k);
         return beside(ctx, s, (k > 0.5 ? 1 : -1) * 75, 4);
       }),
     ),

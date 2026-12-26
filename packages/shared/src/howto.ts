@@ -87,7 +87,7 @@ const ITEMS: [string, string, string][] = [
   ['🔥', "Leader strike <i>(Balrog's whip)</i>", 'Lashes whoever is 1st (2nd if that is you).'],
   [
     '🦅',
-    'Great Eagle <i>(Angel Wings, Skysail)</i>',
+    'Great Eagle <i>(Angel Wings, Whirlwind)</i>',
     'Carries you forward high over everything. From last place it flies you all the way up behind the racer ahead.',
   ],
   ['⭐', 'Special', "Your own vehicle's power (see Vehicles)."],
@@ -142,7 +142,7 @@ export function howToHtml(): string {
     <li><b>Drift boost:</b> hold DRIFT while turning at speed. Sparks go blue, orange, purple; let go for a boost (purple is biggest).</li>
     <li><b>Slipstream:</b> tuck in right behind another racer to get towed, then a boost.</li>
     <li><b>Big air:</b> ramps and drops launch you; you can steer a little in the air.</li>
-    <li>Fall off the track and you're carried back (by a Great Eagle, angel wings or a skysail crew, depending on the map). Going the wrong way for 2 seconds turns you around.</li>
+    <li>Fall off the track and you're carried back (by a Great Eagle, angel wings or a whirlwind, depending on the map). Going the wrong way for 2 seconds turns you around.</li>
     <li>Fire backwards (Xbox, keyboard): hold brake or look back as you let go.</li>
   </ul></section>
 
