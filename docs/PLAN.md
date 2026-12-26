@@ -125,6 +125,10 @@ temple opening, and the Egypt sequence (Tanis dig, Well of Souls, truck chase, A
 If a different Indy film is intended for track 2 (e.g. the *Temple of Doom* mine cart), the
 design below swaps in cleanly; see Open Decisions.
 
+**In the game now:** the Drefahl Farm, Middle-earth and Verdigris Run, and only these. (Shire Downs and
+the gray-box Proving Grounds were taken out; their bare roads live on in `packages/sim/test/tracks`.)
+The list below is the original plan.
+
 Working names are "inspired-by" names so the project is safe to share later. The source
 scene is kept in the design notes.
 

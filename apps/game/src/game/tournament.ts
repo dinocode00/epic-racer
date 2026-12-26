@@ -1,8 +1,7 @@
 import { TRACKS } from './tracks.ts';
 
 /**
- * Tournament: a cup of races over every track (starting with the one picked in the lobby; the
- * gray-box test track only if it's the one picked). Points after each race by finishing place,
+ * Tournament: a cup of races over every track (starting with the one picked in the lobby). Points after each race by finishing place,
  * standings shown between races, and a champion and podium at the end. The same AI racers
  * (same names and rides) run every race, so they're in the standings too.
  */
@@ -40,7 +39,7 @@ export class Tournament {
 
   /** `races`: how many races (0 = every track). */
   constructor(startTrack: string, races = 0) {
-    const ids = TRACKS.map((t) => t.def.id).filter((id) => id !== 'proving' || id === startTrack);
+    const ids = TRACKS.map((t) => t.def.id);
     const i = Math.max(0, ids.indexOf(startTrack));
     const all = [...ids.slice(i), ...ids.slice(0, i)];
     this.tracks = races > 0 ? all.slice(0, Math.min(races, all.length)) : all;

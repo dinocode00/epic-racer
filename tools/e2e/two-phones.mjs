@@ -21,8 +21,8 @@ const fail = (msg) => {
 
 const tv = await browser.newPage({ viewport: { width: 640, height: 360 } });
 tv.on('pageerror', (e) => fail('TV error ' + e.message));
-// The light proving ground keeps the software renderer from starving the phone pages.
-await tv.goto(BASE + '/?track=proving', { waitUntil: 'domcontentloaded' });
+// Low graphics keep the software renderer from starving the phone pages.
+await tv.goto(BASE + '/?track=verdigris&quality=low', { waitUntil: 'domcontentloaded' });
 // Wait for the lobby's QR code before the phones join.
 await tv.waitForSelector('.lobby .qr svg', { timeout: 300000 });
 

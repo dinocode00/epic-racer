@@ -21,7 +21,7 @@ const fail = (msg) => {
 };
 const p = await browser.newPage({ viewport: { width: 320, height: 180 } });
 p.on('pageerror', (e) => fail('page error ' + e.message));
-await p.goto(BASE + '/?track=proving&quick&demo&players=2&ai=0', { waitUntil: 'domcontentloaded' });
+await p.goto(BASE + '/?track=verdigris&quick&demo&players=2&ai=0', { waitUntil: 'domcontentloaded' });
 const until = (check) => p.waitForFunction(check, null, { polling: 300, timeout: 120000 });
 const state = () =>
   p.evaluate(() => {

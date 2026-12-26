@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { VEHICLES, neutralPad, decodeInput, encodeInput } from '@epic/shared';
-import { PROVING, Race, Track, dot, len, scale } from '../src/index.ts';
+import { Race, Track, dot, len, scale } from '../src/index.ts';
+import { PROVING } from './tracks/proving.ts';
 
 describe('track', () => {
   const t = new Track(PROVING);

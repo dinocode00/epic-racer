@@ -14,7 +14,7 @@ import {
   buildSky,
   buildTerrain,
 } from './scenery.ts';
-import { type Atmosphere, PROVING_THEME, type RaceEnvironment, type Theme } from './themes.ts';
+import { type Atmosphere, BASE_THEME, type RaceEnvironment, type Theme } from './themes.ts';
 import { buildTrackMesh } from './trackMesh.ts';
 
 /** Everything static in a race scene, plus the sun and shared effects. */
@@ -36,7 +36,7 @@ export class World {
   constructor(
     track: Track,
     renderer: THREE.WebGLRenderer,
-    readonly theme: Theme = PROVING_THEME,
+    readonly theme: Theme = BASE_THEME,
   ) {
     this.track = track;
     if (theme.environment) {

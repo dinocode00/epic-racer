@@ -24,7 +24,7 @@ export class Showroom {
     colors: string[],
     private angle = 0.6,
     private animSpeed = 0,
-    trackId = 'shire',
+    trackId = 'middleEarth',
   ) {
     const entry = trackById(trackId);
     const track = new Track(entry.def);

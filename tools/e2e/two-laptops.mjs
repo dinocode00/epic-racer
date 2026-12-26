@@ -46,7 +46,7 @@ async function screen(n) {
     if (m.type() === 'error' || m.type() === 'warning')
       console.log(`  [screen ${n + 1}] ${m.text()}`);
   });
-  await p.goto(`${BASE}/?track=proving&quality=low&draw=0${n ? `&screen=${n}` : ''}`, {
+  await p.goto(`${BASE}/?track=verdigris&quality=low&draw=0${n ? `&screen=${n}` : ''}`, {
     waitUntil: 'domcontentloaded',
     timeout: 300000,
   });

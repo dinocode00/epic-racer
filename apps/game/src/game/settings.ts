@@ -61,9 +61,6 @@ const LEVEL_NOTES = [
   'The AI races close to flat out and fights back when it falls behind.',
 ];
 
-/** Tracks a tournament can use (the gray-box test track only if it's the one picked). */
-export const cupTrackCount = (): number => TRACKS.filter((t) => t.def.id !== 'proving').length;
-
 export interface SettingRow {
   key: keyof RaceSettings;
   label: string;
@@ -129,10 +126,7 @@ export const SETTING_ROWS: SettingRow[] = [
         : `A tournament is ${s.cupRaces} races, starting with the track picked.`,
     step: (s, d) => {
       // All the tracks, or two, three... up to one fewer than all.
-      const opts = [
-        0,
-        ...Array.from({ length: Math.max(0, cupTrackCount() - 2) }, (_, i) => i + 2),
-      ];
+      const opts = [0, ...Array.from({ length: Math.max(0, TRACKS.length - 2) }, (_, i) => i + 2)];
       const i = Math.max(0, opts.indexOf(s.cupRaces));
       s.cupRaces = opts[(i + d + opts.length) % opts.length]!;
     },

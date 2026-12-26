@@ -37,7 +37,7 @@ await ctx.addInitScript(() => {
 });
 const p = await ctx.newPage();
 p.on('pageerror', (e) => fail(`page error ${e.message}`));
-await p.goto(`${BASE}/?track=proving&quality=low&draw=0`, { timeout: 300000 });
+await p.goto(`${BASE}/?track=verdigris&quality=low&draw=0`, { timeout: 300000 });
 await p.waitForSelector('.lobby .slots', { timeout: 300000 });
 const shot = async (n) => {
   if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/${n}.png` });
@@ -110,6 +110,8 @@ async function step(pl, want) {
   return false;
 }
 
+// (The lobby shows a moment before it listens to buttons.)
+await p.waitForTimeout(4000);
 for (const pl of players) await pl.press(pl.a);
 if ((await p.$$('.slot.on')).length !== 4) fail('four players did not join');
 for (const pl of players) await pl.press(pl.u);

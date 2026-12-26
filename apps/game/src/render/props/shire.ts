@@ -1,18 +1,16 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { type Frame, SHIRE_MARKS, type Track } from '@epic/sim';
-import { DETAIL, MAT, foldedLathe } from '../modelKit.ts';
+import type { Frame } from '@epic/sim';
+import { MAT, foldedLathe } from '../modelKit.ts';
 import * as tex from '../textures.ts';
-import type { DressContext, Theme } from '../themes.ts';
 import { off, tv } from '../trackMesh.ts';
 
 /**
- * Shire Downs dressing: hobbit holes, the Party Tree, a stone bridge over the brook,
- * the watermill, the ruined watchtower, sheep, hay and bunting.
+ * Shire pieces for Hobbiton (Middle-earth): hobbit holes, the Party Tree, tents, bunting, the
+ * watermill and the start arch; and the sheep and hay bales that stand in the way.
  */
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-const HALF = 8; // half road width
 
 // ---------- shared materials (created lazily so textures exist after boot) ----------
 let M: ReturnType<typeof makeMats> | null = null;
@@ -38,16 +36,6 @@ function makeMats() {
   return { stone, wall, wood, thatch, turf, brass, glass, white };
 }
 const mats = () => (M ??= makeMats());
-
-/** Place an object on a frame: local +z faces `face` (1 = toward the road from the right side). */
-function placeAt(o: THREE.Object3D, f: Frame, lateral: number, y: number, faceRoad = true): void {
-  const p = off(f, lateral, 0);
-  o.position.set(p.x, y, p.z);
-  const toRoad = V(-f.right.x, 0, -f.right.z)
-    .multiplyScalar(Math.sign(lateral) || 1)
-    .normalize();
-  if (faceRoad) o.rotation.y = Math.atan2(toRoad.x, toRoad.z);
-}
 
 // ---------------------------------------------------------------- hobbit hole
 
@@ -291,7 +279,7 @@ export function bunting(a: THREE.Vector3, b: THREE.Vector3, sag = 1.2): THREE.Gr
 
 // ---------------------------------------------------------------- start arch
 
-export function shireGantry(f: Frame, title = 'SHIRE DOWNS'): THREE.Group {
+export function shireGantry(f: Frame, title: string): THREE.Group {
   const g = new THREE.Group();
   const m = mats();
   const hw = f.width / 2 + 1.4;
@@ -342,125 +330,7 @@ export function shireGantry(f: Frame, title = 'SHIRE DOWNS'): THREE.Group {
   return g;
 }
 
-// ---------------------------------------------------------------- bridge, brook, mill
-
-/** The brook crosses the track at the middle of the bridge straight. */
-let brookCache: { track: Track; pts: [number, number][] } | null = null;
-export function brookPath(track: Track): [number, number][] {
-  if (brookCache?.track === track) return brookCache.pts;
-  const s = (SHIRE_MARKS.bridgeStart! + SHIRE_MARKS.bridgeEnd!) / 2;
-  const f = track.frameAtS(s);
-  const ctrl: THREE.Vector3[] = [];
-  for (let k = -12; k <= 12; k++) {
-    const d = k * 28;
-    // Meander, but run straight under the bridge.
-    const wob = Math.abs(k) < 1 ? 0 : Math.sin(k * 0.7) * 12 + Math.sin(k * 0.23) * 20;
-    ctrl.push(
-      V(f.pos.x + f.right.x * d + f.tan.x * wob, 0, f.pos.z + f.right.z * d + f.tan.z * wob),
-    );
-  }
-  const curve = new THREE.CatmullRomCurve3(ctrl);
-  const n = Math.round(curve.getLength() / 4);
-  const pts = curve.getSpacedPoints(n).map((p) => [p.x, p.z] as [number, number]);
-  brookCache = { track, pts };
-  return pts;
-}
-export const bridgeS = () => (SHIRE_MARKS.bridgeStart! + SHIRE_MARKS.bridgeEnd!) / 2;
-const BROOK = { width: 12, depth: 5.5 };
-
-function bridgeArch(track: Track): THREE.Group {
-  const g = new THREE.Group();
-  const s0 = bridgeS();
-  const f = track.frameAtS(s0);
-  const L = 50;
-  // Side elevation: a slab with three round arches, extruded across the road.
-  const shape = new THREE.Shape();
-  const D = 7; // depth of the arch springs below the deck
-  shape.moveTo(-L / 2, 0);
-  shape.lineTo(L / 2, 0);
-  shape.lineTo(L / 2, -D);
-  for (const [cx, r] of [
-    [15, 3],
-    [0, 4.6],
-    [-15, 3],
-  ] as const) {
-    shape.lineTo(cx + r, -D);
-    shape.absarc(cx, -D, r, 0, Math.PI, false);
-  }
-  shape.lineTo(-L / 2, -D);
-  shape.closePath();
-  const width = f.width + 1.4;
-  const geo = new THREE.ExtrudeGeometry(shape, {
-    depth: width,
-    bevelEnabled: false,
-    curveSegments: 24,
-  });
-  geo.translate(0, -0.05, -width / 2);
-  // Map stone texture by world-ish coordinates.
-  const uv = geo.attributes.uv as THREE.BufferAttribute;
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 4, uv.getY(i) / 4);
-  const mesh = new THREE.Mesh(geo, mats().stone);
-  // Shape x runs along the road; extrude z across it.
-  mesh.position.copy(tv(f.pos));
-  // Right-handed basis: x along the road, y up, z across it (tan x up = right).
-  const along = V(f.tan.x, 0, f.tan.z).normalize();
-  const across = new THREE.Vector3().crossVectors(along, V(0, 1, 0));
-  mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(along, V(0, 1, 0), across));
-  mesh.castShadow = mesh.receiveShadow = true;
-  g.add(mesh);
-  return g;
-}
-
-function brookWater(track: Track, ctx: DressContext): THREE.Mesh {
-  const pts = brookPath(track);
-  const pos: number[] = [],
-    uv: number[] = [],
-    idx: number[] = [];
-  const level = track.frameAtS(bridgeS()).pos.y - BROOK.depth + 1.4;
-  let acc = 0;
-  pts.forEach(([x, z], i) => {
-    const [nx, nz] = pts[Math.min(i + 1, pts.length - 1)]!;
-    const [px, pz] = pts[Math.max(i - 1, 0)]!;
-    const dx = nx - px,
-      dz = nz - pz;
-    const l = Math.hypot(dx, dz) || 1;
-    const sx = -dz / l,
-      sz = dx / l;
-    if (i > 0) acc += Math.hypot(x - pts[i - 1]![0], z - pts[i - 1]![1]);
-    // Follow the land downstream but never above the bridge level.
-    const ground = ctx.terrain.height(x, z);
-    const y = Math.min(level, ground + 1.0);
-    for (const s of [-1, 1]) {
-      pos.push(x + sx * s * BROOK.width * 0.55, y, z + sz * s * BROOK.width * 0.55);
-      uv.push(s > 0 ? 1 : 0, acc / 12);
-    }
-    if (i > 0) {
-      const a = (i - 1) * 2;
-      idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
-    }
-  });
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  const map = tex.water();
-  const m = new THREE.Mesh(
-    g,
-    new THREE.MeshStandardMaterial({
-      map,
-      color: 0x9fd0e6,
-      roughness: 0.08,
-      metalness: 0.3,
-      transparent: true,
-      opacity: 0.88,
-      side: THREE.DoubleSide,
-    }),
-  );
-  m.receiveShadow = true;
-  m.userData.flow = map;
-  return m;
-}
+// ---------------------------------------------------------------- watermill
 
 export function watermill(): { group: THREE.Group; wheel: THREE.Object3D } {
   const g = new THREE.Group();
@@ -514,58 +384,6 @@ export function watermill(): { group: THREE.Group; wheel: THREE.Object3D } {
   return { group: g, wheel };
 }
 
-// ---------------------------------------------------------------- watchtower ruins
-
-export function towerCentre(track: Track): THREE.Vector3 {
-  const arc = (42 * 110 * Math.PI) / 180;
-  const f = track.frameAtS(SHIRE_MARKS.towerTurn! + arc / 2);
-  return tv(off(f, 42, 0));
-}
-
-/**
- * A ruined ring of stones. `rise(x, z)` gives the ground height relative to the ring's
- * centre at a local offset, so every stone sits on the ground beneath it.
- */
-export function ruins(R = 11, rise: (x: number, z: number) => number = () => 0): THREE.Group {
-  const g = new THREE.Group();
-  const m = mats();
-  const blocks: THREE.BufferGeometry[] = [];
-  for (let i = 0; i < 14; i++) {
-    const a = (i / 14) * Math.PI * 2;
-    if (i % 5 === 3) continue; // gaps in the ring
-    const h = 1.5 + ((i * 7) % 5) * 1.3 + (i % 4 === 0 ? 4 : 0);
-    const b = new THREE.BoxGeometry(2.4, h, 1.6);
-    b.rotateY(-a);
-    b.translate(
-      Math.cos(a) * R,
-      h / 2 - 0.6 + rise(Math.cos(a) * R, Math.sin(a) * R),
-      Math.sin(a) * R,
-    );
-    blocks.push(b);
-  }
-  // Fallen stones.
-  for (let i = 0; i < 12; i++) {
-    const a = tex.rnd() * Math.PI * 2,
-      r = R + (tex.rnd() - 0.3) * 8;
-    const b = new THREE.BoxGeometry(1 + tex.rnd(), 0.7 + tex.rnd() * 0.5, 0.8 + tex.rnd());
-    b.rotateY(tex.rnd() * 3);
-    b.rotateZ((tex.rnd() - 0.5) * 0.6);
-    b.translate(Math.cos(a) * r, 0.1 + rise(Math.cos(a) * r, Math.sin(a) * r), Math.sin(a) * r);
-    blocks.push(b);
-  }
-  // A broken arch.
-  const arch = new THREE.TorusGeometry(2.4, 0.6, 6, 12, Math.PI * 0.75);
-  arch.translate(R - 0.5, 6.6 + rise(R - 0.5, 0), 0);
-  blocks.push(arch.toNonIndexed());
-  const mesh = new THREE.Mesh(
-    mergeGeometries(blocks.map((b) => (b.index ? b.toNonIndexed() : b)))!,
-    m.stone,
-  );
-  mesh.castShadow = mesh.receiveShadow = true;
-  g.add(mesh);
-  return g;
-}
-
 // ---------------------------------------------------------------- farm life
 
 export function sheep(): THREE.Group {
@@ -600,149 +418,3 @@ export function hayBale(): THREE.Mesh {
   m.castShadow = m.receiveShadow = true;
   return m;
 }
-
-// ---------------------------------------------------------------- theme
-
-const villageSpots = (track: Track) => {
-  const out: { s: number; lat: number }[] = [];
-  const a = SHIRE_MARKS.villageStart!,
-    b = SHIRE_MARKS.villageEnd!;
-  let i = 0;
-  for (let s = a + 6; s < b - 4; s += 24) {
-    out.push({ s, lat: (i % 2 ? 1 : -1) * (HALF + 5.5) });
-    i++;
-  }
-  void track;
-  return out;
-};
-
-const partySpot = (track: Track) => tv(off(track.frameAtS(45), 40, 0));
-const millSpot = (track: Track) => {
-  const pts = brookPath(track);
-  const i = Math.round(pts.length * 0.62);
-  const [x, z] = pts[i]!;
-  const [x2, z2] = pts[i + 1]!;
-  const d = V(x2 - x, 0, z2 - z).normalize();
-  return { pos: V(x, 0, z).add(V(-d.z, 0, d.x).multiplyScalar(13)), dir: d };
-};
-
-export const SHIRE_THEME: Theme = {
-  sky: { top: 0x4a8fe0, horizon: 0xe4efe6 },
-  fog: { color: 0xdfe9e0, near: 220, far: 1900 },
-  sunDir: new THREE.Vector3(0.55, 0.7, -0.2).normalize(),
-  sunColor: 0xfff0cf,
-  sunIntensity: 3.0,
-  hemi: { sky: 0xd6e8ff, ground: 0x5a7038, intensity: 1.15 },
-  terrain: (track) => {
-    const villageMounds = villageSpots(track).map(({ s, lat }) => {
-      const f = track.frameAtS(s);
-      const p = off(f, lat + Math.sign(lat) * 9, 0);
-      return { x: p.x, z: p.z, r: 13, h: 6 };
-    });
-    const tc = towerCentre(track);
-    return {
-      hillAmp: 34,
-      hillScale: 110,
-      mountainStart: 520,
-      mountainAmp: 260,
-      carves: [{ pts: brookPath(track), ...BROOK }],
-      mounds: [...villageMounds, { x: tc.x, z: tc.z, r: 32, h: 9 }],
-    };
-  },
-  terrainLook: { grass: tex.meadow, shoulder: new THREE.Color(1.15, 1.0, 0.75) },
-  road: () => ({
-    road: tex.dirtLane,
-    roadTile: 10,
-    roadRoughness: 1,
-    underside: tex.dirt,
-    barrier: { map: tex.stoneWall, height: 0.85, thickness: 0.7, tile: 3.4, mirrorRight: false },
-    kerbs: false,
-    gantry: shireGantry,
-    bridges: [[bridgeS() - 25, bridgeS() + 25]],
-    padColor: 0x9fe07a,
-  }),
-  foliage: { count: 1500, pineShare: 0.15 },
-  keepOut: (track) => {
-    const brook = brookPath(track);
-    const tc = towerCentre(track);
-    const party = partySpot(track);
-    const mill = millSpot(track).pos;
-    const holes = villageSpots(track).map(({ s, lat }) => tv(off(track.frameAtS(s), lat, 0)));
-    return (x, z) => {
-      const p = V(x, 0, z);
-      if (Math.hypot(x - tc.x, z - tc.z) < 22) return true;
-      if (p.distanceTo(V(party.x, 0, party.z)) < 30) return true;
-      if (p.distanceTo(V(mill.x, 0, mill.z)) < 14) return true;
-      if (holes.some((h) => p.distanceTo(V(h.x, 0, h.z)) < 9)) return true;
-      return brook.some(([bx, bz]) => Math.hypot(x - bx, z - bz) < 14);
-    };
-  },
-  grandstand: false,
-  clouds: true,
-  dress: (ctx) => {
-    const { scene, track, terrain } = ctx;
-    // Hobbit holes along the village lane.
-    villageSpots(track).forEach(({ s, lat }, i) => {
-      const f = track.frameAtS(s);
-      const hole = hobbitHole(i);
-      hole.scale.setScalar(1.25);
-      placeAt(hole, f, lat, f.pos.y - 0.25);
-      scene.add(hole);
-    });
-    // Party Tree, tents and bunting on the village green.
-    const pt = partySpot(track);
-    const tree = partyTree();
-    tree.position.set(pt.x, terrain.height(pt.x, pt.z) - 0.3, pt.z);
-    scene.add(tree);
-    [0xe8433a, 0x2f7de1, 0x3fbf5f].forEach((c, i) => {
-      const f = track.frameAtS(15 + i * 28);
-      const t = tent(c);
-      const p = off(f, -(HALF + 20 + (i % 2) * 6), 0);
-      t.position.set(p.x, terrain.height(p.x, p.z) - 0.2, p.z);
-      scene.add(t);
-    });
-    for (let s = -40; s < 100; s += 14) {
-      const f = track.frameAtS(s);
-      for (const side of [-1, 1]) {
-        const a = tv(off(f, side * (HALF + 1.6), 4.2));
-        const b = tv(off(track.frameAtS(s + 14), side * (HALF + 1.6), 4.2));
-        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 4.6, 6), mats().wood);
-        pole.position.copy(a).add(V(0, -2.2, 0));
-        scene.add(pole, bunting(a, b, 0.5));
-      }
-    }
-    // Bridge, brook and mill.
-    scene.add(bridgeArch(track));
-    const water = brookWater(track, ctx);
-    scene.add(water);
-    const ms = millSpot(track);
-    const mill = watermill();
-    mill.group.position.set(ms.pos.x, terrain.height(ms.pos.x, ms.pos.z) - 0.5, ms.pos.z);
-    mill.group.rotation.y = Math.atan2(ms.dir.x, ms.dir.z) + Math.PI / 2;
-    scene.add(mill.group);
-    // Watchtower ruins on their hill.
-    const tc = towerCentre(track);
-    const r = ruins();
-    r.position.set(tc.x, terrain.height(tc.x, tc.z) - 0.2, tc.z);
-    scene.add(r);
-    // Sheep and hay in the fields outside the closing curve.
-    for (let i = 0; i < 26; i++) {
-      const f = track.frameAtS(SHIRE_MARKS.closing! + 40 + i * 9);
-      const p = off(f, -(HALF + 14 + ((i * 37) % 60)), 0);
-      const sh = i % 5 === 0 ? hayBale() : sheep();
-      sh.position.set(
-        p.x,
-        terrain.height(p.x, p.z) - 0.1 + (sh instanceof THREE.Mesh ? sh.position.y : 0),
-        p.z,
-      );
-      sh.rotation.y = i * 1.7;
-      scene.add(sh);
-    }
-    void DETAIL;
-    return (t: number, dt: number) => {
-      mill.wheel.rotation.x -= dt * 0.8;
-      (water.userData.flow as THREE.Texture).offset.y -= dt * 0.08;
-      void t;
-    };
-  },
-};

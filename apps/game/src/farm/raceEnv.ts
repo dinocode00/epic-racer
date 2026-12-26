@@ -1,11 +1,6 @@
 import * as THREE from 'three';
 import { FARM_PIECES, type Track } from '@epic/sim';
-import {
-  type Atmosphere,
-  PROVING_THEME,
-  type RaceEnvironment,
-  type Theme,
-} from '../render/themes.ts';
+import { type Atmosphere, BASE_THEME, type RaceEnvironment, type Theme } from '../render/themes.ts';
 import { FarmScene } from './farmScene.ts';
 import { setFlowerKeepOut } from './flowers.ts';
 import { TRACK_PERCHES } from './perches.ts';
@@ -174,7 +169,7 @@ function farmEnvironment(track: Track, renderer: THREE.WebGLRenderer): RaceEnvir
 }
 
 export const FARM_THEME: Theme = {
-  ...PROVING_THEME,
+  ...BASE_THEME,
   grandstand: false,
   clouds: false,
   environment: farmEnvironment,

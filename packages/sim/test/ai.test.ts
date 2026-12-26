@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { VEHICLES } from '@epic/shared';
-import { AI_KIDS, AI_LEVELS, AI_NORMAL, AI_STYLES, PROVING, Race } from '../src/index.ts';
+import { AI_KIDS, AI_LEVELS, AI_NORMAL, AI_STYLES, Race } from '../src/index.ts';
+import { PROVING } from './tracks/proving.ts';
 
 /** One AI kart round the proving ground at a given difficulty: its finishing time. */
 function lapTime(level: number): number {
