@@ -3,7 +3,7 @@ import type { TerrainLook, TerrainOpts } from '../scenery.ts';
 import { colourMap, normalMap } from './materials.ts';
 import { TRENCH, mix, noise, rough, shapeOf, smooth } from './shape.ts';
 
-/** The land of Verdigris Run: mesas and dunes round a dried-up sea, cut by two canyons. */
+/** The land of Verdigris Run: mesas and dunes, cut by three canyons. */
 
 const regionAt = (track: Track, s: number): string => {
   let id = '';
@@ -17,7 +17,7 @@ export function terrainOpts(track: Track): TerrainOpts {
   const loop = track.def.marks!.loop!;
   const near = (s: number, [a, b]: [number, number], m: number) => s > a - m && s < b + m;
   /** How hilly the land is where a stretch of road runs. */
-  const FLAT: Record<string, number> = { mirrorPan: 0.04, windwharf: 0.35, hullgrave: 0.3 };
+  const FLAT: Record<string, number> = { flats: 0.04, grandstand: 0.2, crystalCanyon: 0.6 };
   return {
     hillAmp: 34,
     hillScale: 170,
@@ -74,7 +74,7 @@ export function terrainOpts(track: Track): TerrainOpts {
         const k = (1 - smooth(m.d, 90, 210)) * (mouth ? 1 : smooth(d, 5, 34));
         h = mix(h, Math.max(h, S.massif(x, z, m.y)), k);
       }
-      // The gully the aqueduct strides over.
+      // The gully the Broken Arch strides over.
       if (s >= 0) {
         const mid = (S.bridge[0] + S.bridge[1]) / 2;
         const c = track.frameAtS(mid).pos;
@@ -98,17 +98,17 @@ export function terrainPaint(track: Track): TerrainLook {
   type Mix = [number, number, number, number];
   // Weights: ochre sand, cliff rock, white salt, dark slate; and a tint.
   const LANDS: Record<string, { mix: Mix; tint: [number, number, number] }> = {
-    windwharf: { mix: [1, 0, 0.25, 0], tint: [1.12, 1.02, 0.86] },
-    mirrorPan: { mix: [0.45, 0, 0.8, 0], tint: [1.0, 0.82, 0.6] },
+    grandstand: { mix: [1, 0, 0.1, 0], tint: [1.12, 1.02, 0.86] },
+    flats: { mix: [0.9, 0, 0.35, 0], tint: [0.92, 0.7, 0.48] },
     ribbonSlot: { mix: [1, 0.1, 0, 0], tint: [1.15, 0.88, 0.7] },
     blackvein: { mix: [0.45, 0.3, 0, 0.5], tint: [0.95, 0.85, 0.78] },
-    nautilus: { mix: [0.8, 0, 0.5, 0], tint: [1.12, 1.03, 0.92] },
-    glassField: { mix: [0.45, 0.1, 0, 0.75], tint: [0.98, 0.76, 0.6] },
-    aqueduct: { mix: [1, 0, 0.05, 0.1], tint: [1.05, 0.98, 0.8] },
-    sunmirrors: { mix: [1, 0, 0.2, 0], tint: [1.25, 1.1, 0.82] },
+    geode: { mix: [0.8, 0, 0.5, 0], tint: [1.12, 1.03, 0.92] },
+    shardField: { mix: [0.45, 0.1, 0, 0.75], tint: [0.98, 0.76, 0.6] },
+    brokenArch: { mix: [1, 0, 0.05, 0.1], tint: [1.05, 0.98, 0.8] },
+    prismSteps: { mix: [1, 0, 0.2, 0], tint: [1.25, 1.1, 0.82] },
     dryFalls: { mix: [0.9, 0.2, 0.2, 0], tint: [1.1, 0.92, 0.76] },
     narrows: { mix: [1, 0.1, 0, 0.1], tint: [1.05, 0.84, 0.7] },
-    hullgrave: { mix: [1, 0, 0.3, 0], tint: [0.98, 0.9, 0.74] },
+    crystalCanyon: { mix: [1, 0.1, 0, 0.15], tint: [1.12, 0.86, 0.76] },
   };
   return {
     layers: [
@@ -134,7 +134,7 @@ export function terrainPaint(track: Track): TerrainLook {
         rock * smooth(noise(y / 7.5, 8), 0.62, 0.8) * 0.75,
         (1 - rock) * smooth(noise(x / 70 + 4, 9, z / 70), 0.7, 0.84) * 0.5,
       );
-      // Salt lies only where the last water stood: low down, near the old shore.
+      // Salt lies only low down, near the road over the Flats.
       const old = (1 - smooth(y, 4, 18)) * (1 - smooth(d0, 150, 260));
       const t = land.tint.map((v) => mix(v, 1.05, rock * 0.4) * shade) as [number, number, number];
       return {

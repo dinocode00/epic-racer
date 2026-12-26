@@ -1,14 +1,16 @@
 # Verdigris Run
 
-An original desert speed map: two laps of 6.3 km over the bed of a dried-up copper sea. The plan,
-with a measured course map and pictures, is in [blueprint.html](blueprint.html).
+An original desert speed map: two laps of 6.5 km through canyons, a dark mine and
+fields of crystal, with seven hairpins that need a drift. ([blueprint.html](blueprint.html) is the
+plan of the first version; the route and scenery have changed since.)
 
 - **Route:** `packages/sim/src/tracks/verdigris.ts`, checked by `packages/sim/test/verdigris.test.ts`.
 - **Look:** `apps/game/src/render/verdigris/`
   - `shape.ts`: canyons, cliffs and the mountain over the mine; the ground, walls and mine all read it.
   - `ground.ts` (land and its paint), `canyon.ts` (walls, cliffs, rocks), `mine.ts` (the Blackvein),
-    `lands.ts` (the town, shell, aqueduct, mirrors, wrecks), `air.ts` (grit, haze, light shafts).
-  - `hazards.ts`, `skysail.ts` (the rescuer), `theme.ts` (each land's light and road).
+    `lands.ts` (the geode, arch, spires and crystals), `air.ts` (grit, haze, light shafts).
+  - `hazards.ts`, `whirlwind.ts` (the rescuer), `stands.ts` and `screen.ts` (the start, its crowd and the big
+    screen), `crystals.ts`, `theme.ts` (each land's light and road).
 
 ## Keeping it quick to draw
 

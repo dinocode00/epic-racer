@@ -82,7 +82,8 @@ const CHASE_BEHIND = 15;
 type Table = [ItemKind, number][];
 /**
  * Odds by time behind the leader. 1st gets defensive and small items; the back of the
- * field gets the specials, boosts, eagles and the occasional whip.
+ * field gets the specials, boosts, eagles and the occasional whip. A vehicle's own special
+ * is the most likely thing for anyone well off the lead.
  */
 const TABLES: { maxGap: number; table: Table }[] = [
   {
@@ -92,7 +93,7 @@ const TABLES: { maxGap: number; table: Table }[] = [
       ['shot', 28],
       ['shield', 22],
       ['boost', 15],
-      ['special', 5],
+      ['special', 9],
     ],
   },
   {
@@ -103,7 +104,7 @@ const TABLES: { maxGap: number; table: Table }[] = [
       ['trap', 15],
       ['boost', 18],
       ['shield', 10],
-      ['special', 12],
+      ['special', 18],
       ['boost3', 7],
     ],
   },
@@ -113,7 +114,7 @@ const TABLES: { maxGap: number; table: Table }[] = [
       ['homing', 18],
       ['boost3', 16],
       ['boost', 12],
-      ['special', 24],
+      ['special', 32],
       ['shot', 10],
       ['shield', 6],
       ['eagle', 7],
@@ -123,7 +124,7 @@ const TABLES: { maxGap: number; table: Table }[] = [
   {
     maxGap: 8,
     table: [
-      ['special', 26],
+      ['special', 34],
       ['boost3', 20],
       ['eagle', 20],
       ['whip', 10],
@@ -135,7 +136,7 @@ const TABLES: { maxGap: number; table: Table }[] = [
     maxGap: Infinity,
     table: [
       ['eagle', 34],
-      ['special', 26],
+      ['special', 34],
       ['boost3', 20],
       ['whip', 14],
       ['homing', 6],

@@ -34,17 +34,17 @@ const ME_NAMES: Record<string, string> = {
 };
 
 const VG_NAMES: Record<string, string> = {
-  windwharf: 'Windwharf',
-  mirrorPan: 'The Mirror Pan',
+  grandstand: 'The Grandstand',
+  flats: 'The Flats',
   ribbonSlot: 'The Ribbon Slot',
   blackvein: 'The Blackvein',
-  nautilus: 'The Nautilus',
-  glassField: 'The Glass Field',
-  aqueduct: 'The Aqueduct',
-  sunmirrors: 'Sunmirrors',
+  geode: 'The Geode',
+  shardField: 'The Shard Field',
+  brokenArch: 'The Broken Arch',
+  prismSteps: 'The Prism Steps',
   dryFalls: 'The Dry Falls',
   narrows: 'The Narrows',
-  hullgrave: 'Hullgrave',
+  crystalCanyon: 'The Crystal Canyon',
 };
 
 export const TRACKS: TrackEntry[] = [
@@ -69,7 +69,7 @@ export const TRACKS: TrackEntry[] = [
   {
     def: VERDIGRIS,
     theme: VERDIGRIS_THEME,
-    blurb: 'Flat out over a dried-up copper sea: canyons, a pitch-dark mine and huge leaps',
+    blurb: 'Desert canyons, crystals, a pitch-dark mine, huge leaps and hairpins you have to drift',
     stops: (VERDIGRIS.regions ?? [])
       .slice(0, -1)
       .map(([id, s]) => ({ s, name: VG_NAMES[id] ?? id })),

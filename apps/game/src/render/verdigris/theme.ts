@@ -1,15 +1,15 @@
 import type { Atmosphere, RegionLook, Theme } from '../themes.ts';
 import type { RoadStyle } from '../trackMesh.ts';
-import * as tex from '../textures.ts';
 import { dressAir } from './air.ts';
 import { dressCanyons } from './canyon.ts';
 import { terrainOpts, terrainPaint } from './ground.ts';
-import { dressLands, gate } from './lands.ts';
+import { dressLands } from './lands.ts';
 import { type Surface, colourMap, normalMap } from './materials.ts';
 import { dressMine } from './mine.ts';
 import { SUN } from './shape.ts';
+import { gate } from './stands.ts';
 
-/** Verdigris Run: eleven lands round the bed of a dried-up copper sea. */
+/** Verdigris Run: eleven lands of canyon, desert and crystal. */
 
 const air = (a: Partial<Atmosphere>): Atmosphere => ({
   skyTop: 0x3f7fb0,
@@ -56,18 +56,17 @@ const barrier = (
   ...(tint === undefined ? {} : { tint }),
 });
 const ROCKS = barrier('cliff', 1, 0.9, 5);
-const BOARDS = barrier('deck', 1.05, 0.35, 3);
+const WALL = barrier('salt', 1.05, 0.7, 4, 0xe6b48c);
 const SALT = barrier('salt', 0.8, 1, 4, 0xdcb98c);
-const PLATES = barrier('rust', 1.15, 0.4, 4, 0xe8d0bc);
 const BLACK = barrier('cave', 1, 0.8, 4, 0xd8b090);
 const PROPS = barrier('deck', 1.1, 0.4, 3, 0x9a8a7a);
 
 const LOOKS: Record<string, RegionLook> = {
-  windwharf: {
+  grandstand: {
     atmosphere: air({}),
-    road: road('deck', 3, { worn: 0.5, barrier: BOARDS, roadTint: 0xe0d0b4 }),
+    road: road('sand', 3, { worn: 0.9, barrier: WALL, roadTint: 0xe8d2b4 }),
   },
-  mirrorPan: {
+  flats: {
     atmosphere: air({
       skyTop: 0x4f93c4,
       skyHorizon: 0xf7efdc,
@@ -107,11 +106,11 @@ const LOOKS: Record<string, RegionLook> = {
     }),
     road: road('cave', 2, { barrier: PROPS, worn: 0.6 }),
   },
-  nautilus: {
+  geode: {
     atmosphere: air({ skyHorizon: 0xf6dcb8, fog: 0xecd0a6, sunIntensity: 3.4 }),
     road: road('salt', 3, { barrier: SALT, roadTint: 0xe6c69c, worn: 0.7 }),
   },
-  glassField: {
+  shardField: {
     atmosphere: air({
       skyTop: 0x4a4450,
       skyHorizon: 0xd29a68,
@@ -127,16 +126,11 @@ const LOOKS: Record<string, RegionLook> = {
     }),
     road: road('cave', 2.5, { barrier: BLACK, roadTint: 0xe0bc9c, worn: 0.6 }),
   },
-  aqueduct: {
+  brokenArch: {
     atmosphere: air({ fog: 0xe2c496 }),
-    road: road('sand', 2, {
-      road: () => tex.paving('#dcc59a'),
-      roadNormal: () => null,
-      roadTile: 8,
-      worn: 0,
-    }),
+    road: road('sand', 2, { roadTint: 0xe2aa84, worn: 0.8 }),
   },
-  sunmirrors: {
+  prismSteps: {
     atmosphere: air({
       skyTop: 0x3f86bc,
       skyHorizon: 0xffe6b0,
@@ -167,17 +161,21 @@ const LOOKS: Record<string, RegionLook> = {
     }),
     road: road('sand', 2.5, { roadTint: 0xd8baa2, worn: 1 }),
   },
-  hullgrave: {
+  crystalCanyon: {
     atmosphere: air({
-      skyTop: 0x4a789a,
-      skyHorizon: 0xead2a4,
-      fog: 0xcdb78c,
-      fogNear: 90,
-      fogFar: 1100,
-      sunIntensity: 2.9,
-      hemiSky: 0xd8d0c4,
+      skyTop: 0x4c6a98,
+      skyHorizon: 0xeeb08c,
+      fog: 0xc79684,
+      fogNear: 65,
+      fogFar: 760,
+      sun: 0xffd4b0,
+      sunIntensity: 2.7,
+      hemiSky: 0xdcc4c4,
+      hemiGround: 0xa87c74,
+      hemiIntensity: 1.45,
+      env: 0.4,
     }),
-    road: road('sand', 3, { barrier: PLATES, roadTint: 0xd8c4a0, worn: 0.9 }),
+    road: road('sand', 2.5, { roadTint: 0xe8c4b0, worn: 0.9 }),
   },
 };
 
@@ -206,7 +204,7 @@ export const VERDIGRIS_THEME: Theme = {
   terrain: terrainOpts,
   terrainLook: {},
   terrainPaint,
-  road: () => LOOKS.windwharf!.road,
+  road: () => LOOKS.grandstand!.road,
   foliage: { count: 0, pineShare: 0 },
   grass: false,
   mirrored: 0xb08a5e,

@@ -41,16 +41,16 @@ export const SPECIAL_NAMES: Record<SpecialKind, ItemSkin> = {
 /** The Drefahl Farm: the shared items, with Angel Wings carrying you ahead. */
 const FARM: Record<ItemKind, ItemSkin> = { ...GENERIC, eagle: { icon: '🪽', name: 'Angel Wings' } };
 
-/** Verdigris Run: whatever the harbour, the mine and the old sea have lying about. */
+/** Verdigris Run: whatever the desert, the canyons and the mine have lying about. */
 const VERDIGRIS: Record<ItemKind, ItemSkin> = {
-  boost: { icon: '💨', name: 'Tailwind' },
-  boost3: { icon: '💨', name: 'Tailwind ×3' },
-  shot: { icon: '🔩', name: 'Rivet gun' },
-  homing: { icon: '🧭', name: 'Compass rocket' },
-  trap: { icon: '⚓', name: 'Grapnel' },
-  shield: { icon: '🐚', name: 'Shell guard' },
+  boost: { icon: '🔥', name: 'Desert heat' },
+  boost3: { icon: '🔥', name: 'Desert heat ×3' },
+  shot: { icon: '🔶', name: 'Crystal shards' },
+  homing: { icon: '🧨', name: 'Mine rocket' },
+  trap: { icon: '🪨', name: 'Rockfall' },
+  shield: { icon: '💎', name: 'Crystal shield' },
   whip: { icon: '⚡', name: 'Dry lightning' },
-  eagle: { icon: '🪁', name: 'Skysail' },
+  eagle: { icon: '🌪️', name: 'Whirlwind' },
   special: { icon: '⭐', name: 'Special' },
 };
 

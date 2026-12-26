@@ -63,6 +63,25 @@ export class Parts {
   }
 }
 
+/** A pole between two points. */
+export function pole(
+  a: THREE.Vector3,
+  b: THREE.Vector3,
+  r0: number,
+  r1 = r0,
+  sides = 7,
+): THREE.BufferGeometry {
+  const d = b.clone().sub(a);
+  const g = new THREE.CylinderGeometry(r1, r0, d.length(), sides).translate(0, d.length() / 2, 0);
+  return g.applyMatrix4(
+    new THREE.Matrix4().compose(
+      a,
+      new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize()),
+      V(1, 1, 1),
+    ),
+  );
+}
+
 /** Replace UVs by metres on whichever side each face points (so textures never stretch). */
 export function metres(geo: THREE.BufferGeometry, tile: number): THREE.BufferGeometry {
   const g = geo.index ? geo.toNonIndexed() : geo;

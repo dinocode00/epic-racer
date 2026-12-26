@@ -178,7 +178,7 @@ Racing tips:
 - **Items**: drive through the glowing boxes. Tap ITEM to use what you get. Hold ITEM with
   arrows, a firework or caltrops to trail it behind you as a shield, then let go to fire;
   hold BRAKE (or look back) as you let go to fire backwards.
-- **Specials**: sometimes a box gives your vehicle's own ability: the Nazgûl's Morgul
+- **Specials**: often a box gives your vehicle's own ability: the Nazgûl's Morgul
   Charge (a blade that cuts racers alongside), the Pod Racer's Flame Vent (scorches anyone
   behind), the Batmissile (ram straight through), the Mach 5's Auto-Jacks + robot bird, and
   Kirk & Pam's Love Burst (pinky-red sparks and hearts that stop every racer close by).

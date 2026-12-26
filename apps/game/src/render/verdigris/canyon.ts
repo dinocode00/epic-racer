@@ -131,12 +131,10 @@ export function dressCanyons(ctx: DressContext): void {
   const roll = dice(77);
   const keeper = roadKeeper(track);
 
-  /** Tightest offset from the centre line on the inside of a bend, before the wall would fold. */
+  /** The furthest a wall may stand from the centre line (see Shape.room). */
   const inner = (s: number, side: number): number => {
-    const a = track.frameAtS(s - 5),
-      b = track.frameAtS(s + 5);
-    const turn = (a.tan.x * b.tan.z - a.tan.z * b.tan.x) / 10; // + = right
-    return turn * side > 0.004 ? 0.86 / (turn * side) : Infinity;
+    const r = Math.min(...[-3, 0, 3].map((d) => S.room(s + d, side)));
+    return r > 60 ? Infinity : r;
   };
 
   const wall = (c: Canyon, side: number, from: number, to: number) => {
@@ -165,7 +163,7 @@ export function dressCanyons(ctx: DressContext): void {
         u: s,
         t: Math.max(t, (h + w.foot) / 60),
         jut: (back > 5 ? 0 : 1) * smooth(w.height + w.foot, 3, 16),
-        max: Math.max(0, w.gap + lean - 1.7),
+        max: Math.max(0, Math.min(w.gap + lean, lat - f.width / 2) - 1.7),
       };
     });
   };
@@ -181,7 +179,7 @@ export function dressCanyons(ctx: DressContext): void {
       for (let s = c.s0 + 40; s < c.s1 - 25; s += 26 + roll() * 34) {
         const w = S.canyonAt(s, side)!;
         const f = track.frameAtS(s);
-        if (w.height < 20 || w.foot > 3 || inner(s, side) < 60) continue;
+        if (w.height < 20 || w.foot > 3 || inner(s, side) < 45) continue;
         const size = (w.height / 46) * (0.6 + roll() * 0.34);
         const wide = Math.min(1.25, 0.55 + w.gap / 14) * (0.85 + roll() * 0.3);
         const front = 6.5 * wide;
@@ -221,7 +219,7 @@ export function dressCanyons(ctx: DressContext): void {
     const r = tall ? 7 : 0.8 + roll() * roll() * 5;
     if (d < r + (tall ? 26 : 5) || S.mineNear(x, z).d < 60 || !keeper.clear(x, z, r, 5)) continue;
     const id = regionAt(s);
-    if ((id === 'mirrorPan' || id === 'windwharf') && d < 130 && (tall || roll() < 0.7)) continue;
+    if ((id === 'flats' || id === 'grandstand') && d < 130 && (tall || roll() < 0.7)) continue;
     if (tall) {
       const size = 0.7 + roll() * 1.1;
       spires[k % 2]!.push(
@@ -257,13 +255,17 @@ export function dressCanyons(ctx: DressContext): void {
   const m = track.def.marks!;
   const arches = new Parts();
   for (const [s, h, r] of [
-    [m.ribbonSlot! + 118, 24, 4],
-    [m.switchback1! + 128, 27, 3.4],
-    [m.switchback2! + 125, 23, 4.4],
-    [m.narrows! + 78, 27, 4.4],
-    [m.narrows! + 196, 22, 3.6],
-    [m.narrows! + 300, 30, 5],
+    [m.ribbonSlot! + 95, 24, 4],
+    [m.ribbonSlot! + 262, 22, 3.6],
+    [m.hairpin2! + 92, 25, 3.4],
+    [m.narrows! + 60, 27, 4.4],
+    [m.narrows! + 220, 22, 3.6],
+    [m.crystalWalls! + 62, 25, 4],
+    [m.crystalHairpin! + 160, 23, 3.8],
+    [m.crystalHairpin! + 300, 27, 4.4],
   ] as [number, number, number][]) {
+    // (Not where it would come down on another stretch of the road.)
+    if (Math.min(S.room(s, -1), S.room(s, 1)) < 26) continue;
     const f = track.frameAtS(s);
     const end = (side: number) => {
       const w = S.canyonAt(s, side)!;

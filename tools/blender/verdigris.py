@@ -1,4 +1,4 @@
-"""Verdigris Run's rocks and wrecks, sculpted in Blender with their shadows baked in.
+"""Verdigris Run's rocks, sculpted in Blender with their shadows baked in.
 
     python tools/blender/verdigris.py -- apps/game/src/render/models/verdigris.glb [--preview DIR]
 
@@ -6,7 +6,6 @@
                 stood along the canyon walls, scaled and turned by the game
   boulder_0..2  boulders of about unit radius
   spire_0..1    lone wind-carved rock towers, about 30 m tall
-  wreck         a half-buried cargo hull, plating torn open so its ribs show, 52 m long
 
 Each is cut from a dense mesh pushed about by layered noise (ledges where the harder beds stick
 out), thinned to a couple of thousand triangles, then its ambient occlusion is baked into vertex
@@ -145,67 +144,6 @@ for i in range(3):
     bm.normal_update()
     finish(f"boulder_{i}", bm, 420, scale_uv=1.6, smooth_angle=30)
 
-# ---------------------------------------------------------------- the wreck
-L, BEAM, DEEP = 52.0, 13.0, 11.0
-
-
-def hull_ring(u, a):
-    """Hull surface: u 0 at the stern to 1 at the bow, a 0 at one rail round to 1 at the other."""
-    full = min(1.0, (u / 0.16) ** 0.6 if u > 0 else 0.0)
-    fine = max(0.0, 1 - max(0.0, (u - 0.62) / 0.38) ** 2.1)
-    w = BEAM / 2 * (0.35 + 0.65 * full) * fine + 0.12
-    th = math.pi * a
-    x = math.copysign(abs(math.cos(th)) ** 0.62, math.cos(th)) * w
-    sheer = 2.3 * (u - 0.45) ** 2 * 4
-    z = sheer - DEEP * math.sin(th) ** 0.62 * (1 - 0.25 * max(0.0, u - 0.7) / 0.3)
-    return Vector((x, (u - 0.5) * L + (2.6 * max(0, u - 0.8) / 0.2 * (1 - math.sin(th))), z))
-
-
-bm = bmesh.new()
-NU, NA = 64, 22
-grid = [[bm.verts.new(hull_ring(i / NU, j / NA)) for j in range(NA + 1)] for i in range(NU + 1)]
-rnd = random.Random(5)
-for i in range(NU):
-    for j in range(NA):
-        c = hull_ring((i + 0.5) / NU, (j + 0.5) / NA)
-        # Plating rusted through in ragged patches, worst amidships and along the rails.
-        rot = noise.noise(Vector((c.y * 0.13, c.z * 0.22, 3.0 + (1 if c.x > 0 else 0)))) + 0.25 * noise.noise(c * 0.6)
-        if rot > 0.16 + 0.35 * abs((i + 0.5) / NU - 0.45):
-            continue
-        bm.faces.new((grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1]))
-bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
-bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.22)
-bm.normal_update()
-
-
-def bar(bm, pts, r):
-    """A square iron bar through points."""
-    rows = []
-    for k, p in enumerate(pts):
-        t = (pts[min(k + 1, len(pts) - 1)] - pts[max(k - 1, 0)]).normalized()
-        s = t.cross(Vector((0, 1, 0.01))).normalized() * r
-        o = t.cross(s).normalized() * r
-        rows.append([bm.verts.new(p + s * a + o * b) for a, b in ((1, 1), (-1, 1), (-1, -1), (1, -1))])
-    for a, b in zip(rows, rows[1:]):
-        for k in range(4):
-            bm.faces.new((a[k], a[(k + 1) % 4], b[(k + 1) % 4], b[k]))
-    bm.faces.new(rows[0][::-1])
-    bm.faces.new(rows[-1])
-
-
-for i in range(3, 60, 4):
-    u = i / NU
-    bar(bm, [hull_ring(u, a / 16) * 0.965 + Vector((0, (u - 0.5) * L * 0.035, 0)) for a in range(17)], 0.24)
-for x in (-1, 1):
-    bar(bm, [hull_ring(i / 24, 0.02 if x > 0 else 0.98) + Vector((0, 0, 0.2)) for i in range(25)], 0.26)
-for i in (14, 26, 38):
-    u = i / NU
-    bar(bm, [hull_ring(u, 0.03), hull_ring(u, 0.97)], 0.3)
-# A broken mast and the stump of a funnel.
-bar(bm, [Vector((0, -4, -9)), Vector((0.4, -4, 6)), Vector((1.6, -3.4, 14))], 0.42)
-bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-wreck = finish("wreck", bm, 5200, scale_uv=9.0, smooth_angle=30)
-
 # ---------------------------------------------------------------- shadows
 scene.render.engine = "CYCLES"
 scene.cycles.device = "CPU"
@@ -220,7 +158,7 @@ for o in made:
     for other in made:
         other.hide_render = other is not o
     scene.world.light_settings.distance = 0.9 if o.name.startswith("boulder") else 9.0
-    ground.location.z = {"b": -0.35 if o.name.startswith("boulder") else 0.0, "s": 0.0, "w": -6.5}[o.name[0]]
+    ground.location.z = {"b": -0.35 if o.name.startswith("boulder") else 0.0, "s": 0.0}[o.name[0]]
     col = o.data.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
     o.data.color_attributes.active_color = col
     bpy.ops.object.select_all(action="DESELECT")
@@ -246,7 +184,7 @@ if PREVIEW:
     nt.links.new(a.outputs[0], next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED").inputs["Base Color"])
     x = -70
     for o in made:
-        o.location = (x, 0, 0) if o.name != "wreck" else (20, -60, 7)
+        o.location = (x, 0, 0)
         x += 30 if o.name.startswith("butt") else 14 if o.name.startswith("spire") else 6
         if o.name.startswith("boulder"):
             o.scale = (2, 2, 2)
