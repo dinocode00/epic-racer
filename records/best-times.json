@@ -189,6 +189,18 @@
       "at": 1798425947241
     },
     {
+      "name": "REX",
+      "vehicle": "'60s VW Drift Bug",
+      "time": 303.833,
+      "at": 1798427188184
+    },
+    {
+      "name": "HAUKY",
+      "vehicle": "'60s VW Drift Bug",
+      "time": 308.733,
+      "at": 1798427188185
+    },
+    {
       "name": "WES",
       "vehicle": "Rose's Hot Wheel",
       "time": 309.667,
@@ -223,18 +235,6 @@
       "vehicle": "Mach 5",
       "time": 331.433,
       "at": 1798313633338
-    },
-    {
-      "name": "REX",
-      "vehicle": "Grandpa's Chevy",
-      "time": 337.067,
-      "at": 1798294142054
-    },
-    {
-      "name": "W",
-      "vehicle": "Nazgûl",
-      "time": 361.167,
-      "at": 1798294142055
     }
   ],
   "verdigris:2": [
