@@ -177,6 +177,18 @@
   ],
   "verdigris-2:2": [
     {
+      "name": "REX",
+      "vehicle": "Nazgûl",
+      "time": 296.667,
+      "at": 1798425947240
+    },
+    {
+      "name": "WES",
+      "vehicle": "DeLorean",
+      "time": 299.033,
+      "at": 1798425947241
+    },
+    {
       "name": "WES",
       "vehicle": "Rose's Hot Wheel",
       "time": 309.667,
@@ -223,18 +235,6 @@
       "vehicle": "Nazgûl",
       "time": 361.167,
       "at": 1798294142055
-    },
-    {
-      "name": "ROSE",
-      "vehicle": "DeLorean",
-      "time": 362.3,
-      "at": 1798294142056
-    },
-    {
-      "name": "WES",
-      "vehicle": "Mystery Machine",
-      "time": 372.967,
-      "at": 1798313633339
     }
   ],
   "verdigris:2": [
