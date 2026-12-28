@@ -282,7 +282,8 @@ def marker(name, at):
 # ---------------------------------------------------------------- occlusion
 
 
-UNLIT = {"glass", "accent", "lamp", "tail", "amber", "glow", "binder", "lens", "reverse", "plate"}
+UNLIT = {"glass", "accent", "lamp", "tail", "amber", "glow", "binder", "lens", "reverse", "plate", "window"}
+CLEAR = {"window"}  # see-through: it lets the light into the cabin
 
 
 def bake_ao(ground=0.0, samples=96, distance=0.6, floor=0.38, tint=None, pct=0.9):
@@ -309,7 +310,8 @@ def bake_ao(ground=0.0, samples=96, distance=0.6, floor=0.38, tint=None, pct=0.9
         # Wheels turn, so they are shaded by themselves alone (no dark patch going round).
         solo = o["group"].startswith("wheel")
         for other in PARTS + [road]:
-            other.hide_render = solo and other.get("group") != o["group"]
+            seen_through = other is not o and other.data.materials and all(m.name in CLEAR for m in other.data.materials)
+            other.hide_render = bool((solo and other.get("group") != o["group"]) or seen_through)
         ao = o.data.color_attributes.new("AO", "FLOAT_COLOR", "POINT")
         o.data.color_attributes.active_color = ao
         _only(o)
@@ -358,6 +360,11 @@ def join_groups():
     if os.environ.get("VEHICLE_TRIS"):  # where the triangles go, biggest parts first
         for o in sorted(PARTS, key=lambda o: -len(o.data.polygons))[:15]:
             print("TRIS", o.name, sum(len(p.vertices) - 2 for p in o.data.polygons))
+        kinds = {}
+        for o in PARTS:
+            k = "".join(c for c in o.name.split("_")[-1 if o.name.startswith("wheel") else 0] if c.isalpha())
+            kinds[k] = kinds.get(k, 0) + sum(len(p.vertices) - 2 for p in o.data.polygons)
+        print("TRIS by kind", sorted(kinds.items(), key=lambda t: -t[1])[:30])
     groups = {}
     for o in PARTS:
         groups.setdefault(o["group"], []).append(o)
@@ -785,7 +792,7 @@ def text(name, string, size, matrix, mat, depth=0.002):
 # ---------------------------------------------------------------- wheels
 
 
-def wheel(group, centre, side, radius, width, rim_r, mats, cap=None, blocks=0):
+def wheel(group, centre, side, radius, width, rim_r, mats, cap=None, blocks=0, around=36):
     """A wheel on its own node (group), axle along x, `side` -1 left / +1 right.
 
     Tyre: rounded shoulders, sidewall bulge, tread grooves. Rim: a dished steel wheel; then
@@ -831,7 +838,7 @@ def wheel(group, centre, side, radius, width, rim_r, mats, cap=None, blocks=0):
 
         lathe(bm, dense, blocks * 4, m, wobble=knobs)
     else:
-        lathe(bm, tread, 36, m)
+        lathe(bm, tread, around, m)
     part(f"{group}_tyre", bm, mats["rubber"], smooth_angle=40, group=group)
     # Rim: the barrel and a dished face, set in from the tyre's wall.
     bm = bmesh.new()

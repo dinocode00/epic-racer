@@ -34,6 +34,7 @@ const SPECS: Record<string, Spec> = {
   chevy: { file: 'chevy', hover: false, camHeight: 2.2 },
   nitemare: { file: 'nitemare', hover: false },
   rose: { file: 'rose', hover: false },
+  bug: { file: 'bug', hover: false },
   bat: {
     file: 'batmobile',
     hover: false,
@@ -76,6 +77,17 @@ function glowing(name: string, accent: number): THREE.Material | null {
 function special(name: string): THREE.MeshStandardMaterial | null {
   if (name === 'glass' || name === 'lens') return MAT.glass();
   if (name === 'chrome') return MAT.chrome();
+  // Tinted glass you can see the cabin through (the Bug's).
+  if (name === 'window')
+    return new THREE.MeshStandardMaterial({
+      color: 0x0d1626,
+      metalness: 0.9,
+      roughness: 0.06,
+      envMapIntensity: 1.5,
+      transparent: true,
+      opacity: 0.38,
+      depthWrite: false,
+    });
   return null;
 }
 
@@ -110,6 +122,7 @@ export function blenderVehicle(id: string, accent: number): VehicleModel | null 
       shiny.vertexColors = !!m.geometry.attributes.color;
       m.material = shiny;
     }
+    if (name === 'window') return; // lets the light through
     m.castShadow = true;
     m.receiveShadow = true;
   };

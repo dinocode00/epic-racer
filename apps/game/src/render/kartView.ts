@@ -5,6 +5,7 @@ import {
   CARRY_LIFT,
   type KartState,
   RESCUE_TIME,
+  SQUASH_TIME,
   driftLevel,
 } from '@epic/sim';
 import { angelWings } from './angelWings.ts';
@@ -109,6 +110,9 @@ export class KartView {
   readonly up = new THREE.Vector3(0, 1, 0);
   private eagle: { group: THREE.Group; flap: (t: number) => void } | null = null;
   private airPitch = 0;
+  /** How many times its normal size it's drawn at (the Drift Bug's special). */
+  size = 1;
+  private readonly box = new THREE.Box3();
 
   /** Bounding sphere of the model in kart-local space (long pods reach far ahead). */
   private bounds = new THREE.Sphere();
@@ -127,7 +131,7 @@ export class KartView {
     this.model = buildVehicle(vehicleId, color);
     this.burstLook = BURST_LOOKS[vehicleId] ?? SPARK_BURST;
     this.root.add(this.model);
-    const box = new THREE.Box3().setFromObject(this.model);
+    const box = this.box.setFromObject(this.model);
     box.getBoundingSphere(this.bounds);
     this.top = box.max.y;
     for (const ex of this.model.userData.exhausts) {
@@ -490,14 +494,20 @@ export class KartView {
   }
   private flameOn = false;
 
-  /** True when any part of this kart would sit right on top of the given camera. */
   /** Where a name hangs over the vehicle (in the world): a little above its roof. */
   namePoint(out: THREE.Vector3): THREE.Vector3 {
     out.set(this.bounds.center.x, this.top + 0.8, this.bounds.center.z);
     return this.root.localToWorld(out);
   }
 
+  /** True when any part of this kart would sit right on top of the given camera. */
   crowds(cam: THREE.Vector3): boolean {
+    if (this.size > 1.3) {
+      // A giant is long and low: only hide it from a camera that's inside it (it's driving over
+      // them), so you see it coming, and see it go.
+      this.root.worldToLocal(tmp.copy(cam));
+      return this.box.distanceToPoint(tmp) * this.size < 0.8;
+    }
     tmp.copy(this.bounds.center);
     this.root.localToWorld(tmp);
     return tmp.distanceTo(cam) < this.bounds.radius + 1.2;
@@ -515,6 +525,51 @@ export class KartView {
     // A big jump (a rescue, a respawn) is real: show it at once.
     if (this.smooth.lengthSq() > 25) this.smooth.set(0, 0, 0);
   }
+
+  /** Growing into a giant and back (the Drift Bug), and being squashed flat by one. */
+  private resize(k: KartState, dt: number, fx: Effects): void {
+    const was = this.size;
+    const lag = k.size - this.size;
+    this.size = Math.abs(lag) < 0.002 ? k.size : this.size + lag * (1 - Math.exp(-dt * 22));
+    // It stretches upwards as it shoots up, and sags as it comes back down.
+    const s = this.size;
+    this.root.scale.set(s, s * (1 + THREE.MathUtils.clamp(lag, -1, 1) * 0.16), s);
+    if (was === 1 && s > 1) {
+      // Off it goes: a ring of dust blown out from underneath.
+      for (let i = 0; i < 40; i++) {
+        const a = (i / 40) * Math.PI * 2;
+        tmp.set(Math.cos(a) * 13, 1.5 + Math.random() * 2, Math.sin(a) * 13);
+        tA.set(Math.cos(a) * 1.4, 0.3, Math.sin(a) * 1.4).add(this.pos);
+        fx.smoke.emit(tA, tmp, HOOF_DUST, 0.55, 1.4, 0.9, 2.6);
+      }
+    }
+    if (s > 1.5 && !k.air && Math.abs(k.speed) > 5) {
+      // Huge tyres churning up the road.
+      for (const x of [-0.75, 0.75]) {
+        if (Math.random() < 0.4) continue;
+        this.root.localToWorld(tA.set(x + (Math.random() - 0.5) * 0.35, 0.05, 1.4));
+        tmp
+          .copy(this.fwd)
+          .multiplyScalar(-4 - Math.random() * 5)
+          .addScaledVector(this.up, 1.5 + Math.random() * 3);
+        fx.smoke.emit(tA, tmp, HOOF_DUST, 0.16, 0.45 * s, 0.7, 2.6);
+      }
+    }
+    // Squashed: flat at once, held there while it goes over, then springing back up.
+    const q = k.squashTime;
+    if (q > 0) {
+      const t = SQUASH_TIME - q;
+      const down = Math.min(1, t / 0.07);
+      const back = Math.max(0, t - 0.6) / (SQUASH_TIME - 0.6);
+      const flat = down * (1 - back) ** 2 * (back > 0 ? Math.cos(back * 9) : 1);
+      this.model.scale.set(1 + 0.22 * flat, 1 - 0.78 * flat, 1 + 0.22 * flat);
+      this.squashed = true;
+    } else if (this.squashed) {
+      this.squashed = false;
+      this.model.scale.setScalar(1);
+    }
+  }
+  private squashed = false;
 
   update(k: KartState, steer: number, alpha: number, dt: number, fx: Effects): void {
     this.t += dt;
@@ -539,6 +594,7 @@ export class KartView {
       right.crossVectors(tA.copy(back).negate(), up).normalize();
     }
     this.root.quaternion.setFromRotationMatrix(tM.makeBasis(right, up, back));
+    this.resize(k, dt, fx);
     // Off a bridge: an eagle has caught the kart and holds it up (the sim flies it across).
     if (k.carry) {
       const eagle = this.rescueEagle();
@@ -576,8 +632,9 @@ export class KartView {
       // Spin out: whole turns that ease off and come back round facing forward.
       const turns = Math.max(1, Math.round(k.stunTotal * 2.2));
       const t = 1 - k.stunTime / k.stunTotal;
-      body.rotation.y += turns * Math.PI * 2 * (1 - (1 - t) * (1 - t));
-    }
+      // (The whole model, so the wheels go round with the body.)
+      this.model.rotation.y = turns * Math.PI * 2 * (1 - (1 - t) * (1 - t));
+    } else this.model.rotation.y = 0;
     if (k.wobbleTime > 0) {
       // Knocked off balance from behind: a fishtailing wobble that settles.
       const w = Math.min(1, k.wobbleTime / 0.9);
@@ -588,7 +645,7 @@ export class KartView {
     else body.position.x = 0;
 
     // Wheels spin with speed; fronts steer.
-    this.wheelSpin += (k.speed * dt) / 0.42;
+    this.wheelSpin += (k.speed * dt) / (0.42 * this.size);
     ud.wheels.forEach((w, i) => {
       w.rotation.order = 'YXZ';
       w.rotation.x = -this.wheelSpin;

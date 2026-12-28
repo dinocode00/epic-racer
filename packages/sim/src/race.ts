@@ -15,6 +15,7 @@ import {
   type KartState,
   type TrackRules,
   createKart,
+  isGiant,
   spinOut,
   stepKart,
 } from './kart.ts';
@@ -352,6 +353,8 @@ export class Race {
           B = this.karts[b]!;
         if (A.air || B.air || A.rescueTime > 0 || B.rescueTime > 0) continue;
         if (A.eagleTime > 0 || B.eagleTime > 0) continue;
+        // A giant doesn't bump anyone: it drives over them (see items.ts).
+        if (isGiant(A) !== isGiant(B)) continue;
         const d2 = dist2(A.pos, B.pos);
         if (d2 >= 4 * R * R || d2 < 1e-6) continue;
         const d = Math.sqrt(d2);

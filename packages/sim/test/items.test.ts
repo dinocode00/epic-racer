@@ -11,9 +11,9 @@ import {
 import { PROVING } from './tracks/proving.ts';
 
 /** Human karts on the proving ground's start straight, already racing. */
-function setup(ids: string[], at: [number, number][]) {
+function setup(ids: string[], at: [number, number][], track = PROVING) {
   const race = new Race(
-    PROVING,
+    track,
     ids.map((id) => ({ vehicle: vehicleById(id), human: true })),
     2,
   );
@@ -257,6 +257,66 @@ describe('items', () => {
     expect(r!.stunTime).toBe(0);
     run(race, 60);
     expect(r!.speed).toBeGreaterThan(far!.speed);
+  });
+
+  it('VW Drift Bug: grows to 4x, speeds up, drives over racers (who spin out) and shrinks back', () => {
+    const race = setup(
+      ['bug', 'corolla', 'bat', 'pod'],
+      [
+        [100, 0],
+        [118, 1], // in its way
+        [124, -1.5], // in its way, but shielded
+        [400, 0], // far up the road
+      ],
+    );
+    const [bug, car, shielded, far] = race.karts;
+    for (const k of race.karts) k.speed = 25;
+    shielded!.shieldTime = 8;
+    give(bug!, 'special');
+    race.items.use(bug!);
+    expect(bug!.special?.kind).toBe('giant');
+    let biggest = 1,
+      fastest = 0,
+      spun = 0,
+      flat = false,
+      shieldedSpun = false;
+    for (let i = 0; i < 60 * 6; i++) {
+      race.step([gas]);
+      biggest = Math.max(biggest, bug!.size);
+      fastest = Math.max(fastest, bug!.speed);
+      spun = Math.max(spun, car!.stunTime);
+      flat ||= car!.squashTime > 0;
+      shieldedSpun ||= shielded!.stunTime > 0;
+      if (i === 60) expect(race.items.hit(bug!, car!.id)).toBe(false); // nothing stops it
+    }
+    expect(biggest).toBeCloseTo(4, 5);
+    expect(fastest).toBeGreaterThan(bug!.params.topSpeed * 1.25);
+    expect(spun).toBeGreaterThan(0.5);
+    expect(flat).toBe(true);
+    expect(shielded!.shieldTime).toBe(0);
+    expect(shieldedSpun).toBe(false);
+    expect(far!.stunTime).toBe(0);
+    // Back to normal, and out of everyone's way again.
+    expect(bug!.special).toBeNull();
+    expect(bug!.size).toBe(1);
+    expect(car!.squashTime).toBe(0);
+  });
+
+  it('the giant Bug stays small enough underground to see past, and keeps to the road', () => {
+    const [from] = MIDDLE_EARTH.tunnels![0]!;
+    const race = setup(['bug'], [[from - 90, 0]], MIDDLE_EARTH);
+    const [bug] = race.karts;
+    bug!.speed = 35;
+    give(bug!, 'special');
+    race.items.use(bug!);
+    let outside = 1;
+    for (let i = 0; i < 60 * 4; i++) {
+      race.step([gas]);
+      if (bug!.s < from - 40) outside = Math.max(outside, bug!.size);
+      else if (bug!.s > from && bug!.s < from + 100) expect(bug!.size).toBeLessThanOrEqual(2.41);
+    }
+    expect(bug!.s).toBeGreaterThan(from + 20);
+    expect(outside).toBeGreaterThan(3);
   });
 
   it("Kirk & Pam's Love Burst works like the Spark Burst", () => {

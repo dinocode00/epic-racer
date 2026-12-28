@@ -6,6 +6,7 @@ import { coatBump } from './textures.ts';
 import { KIRK_SKIN, PAM_SKIN, riderFace } from './riderFaces.ts';
 import { DETAIL, MAT, type VehicleModel } from './modelKit.ts';
 import batmobileGlb from './models/batmobile.glb?url';
+import bugGlb from './models/bug.glb?url';
 import catGlb from './models/cat.glb?url';
 import chevyGlb from './models/chevy.glb?url';
 import corollaGlb from './models/corolla.glb?url';
@@ -62,6 +63,7 @@ export async function preloadRigged(): Promise<void> {
     ['chevy', chevyGlb],
     ['nitemare', nitemareGlb],
     ['rose', roseGlb],
+    ['bug', bugGlb],
     ['whitehorse', whitehorseGlb],
     ['verdigris', verdigrisGlb],
   ] as const;

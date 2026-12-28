@@ -1,5 +1,5 @@
 import type { HazardDef } from '@epic/shared';
-import { type KartState, launch, spinOut } from './kart.ts';
+import { type KartState, isUnstoppable, launch, spinOut } from './kart.ts';
 import type { Track } from './track.ts';
 import { addScaled } from './vec.ts';
 import { M } from './dmath.ts';
@@ -93,8 +93,8 @@ export function sDelta(a: number, b: number, L: number): number {
 
 /** Apply hazard effects to one kart. */
 export function collideHazards(k: KartState, hs: HazardState[], track: Track): void {
-  // Rescued, carried by an eagle, or an unstoppable Batmissile: hazards can't touch you.
-  if (k.rescueTime > 0 || k.eagleTime > 0 || k.special?.kind === 'missile') return;
+  // Rescued, carried by an eagle, or unstoppable (Batmissile, giant Bug): hazards can't touch you.
+  if (k.rescueTime > 0 || k.eagleTime > 0 || isUnstoppable(k)) return;
   const KART_R = 1.1;
   for (const h of hs) {
     if (!h.active) continue;

@@ -106,8 +106,7 @@ Phones need the home setup above.
 The Fire TV app (`firetv/`) opens on a menu with two ways to play:
 
 - **Play**: the copy of the game GitHub publishes online, rebuilt on every push, so it's
-  always the newest version. No computer needed. Xbox controllers paired to the Fire TV (up to
-  4) or the remote (arrows drive, middle button = Enter).
+  always the newest version. No computer needed. Xbox controllers paired to the Fire TV (up to 4) or the remote (arrows drive, middle button = Enter).
 - **Play with phones**: finds Epic Racer running on a computer on the same Wi-Fi and shows its
   game on the TV. Phones join the computer as usual. The computer keeps the game up to date,
   and **⚙ Settings → Game updates** works from the TV too.
@@ -180,8 +179,10 @@ Racing tips:
   hold BRAKE (or look back) as you let go to fire backwards.
 - **Specials**: often a box gives your vehicle's own ability: the Nazgûl's Morgul
   Charge (a blade that cuts racers alongside), the Pod Racer's Flame Vent (scorches anyone
-  behind), the Batmissile (ram straight through), the Mach 5's Auto-Jacks + robot bird, and
-  Kirk & Pam's Love Burst (pinky-red sparks and hearts that stop every racer close by).
+  behind), the Batmissile (ram straight through), the Mach 5's Auto-Jacks + robot bird,
+  Kirk & Pam's Love Burst (pinky-red sparks and hearts that stop every racer close by), and
+  the '60s VW Drift Bug's Monster Bug (4 times the size and faster, flattening anyone it
+  drives over).
 - **Great Eagle / Angel Wings** (the back of the field gets it): carried up the road, safe from
   everything, and set down just in front of the racer ahead of you. From 2nd it only takes
   you up right behind the leader.

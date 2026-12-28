@@ -219,6 +219,7 @@ vehicle has three stats on a 1–5 scale: **Speed**, **Handling**, **Weight**. S
 | Light Cycle | Tron | 5 | 3 | 1 | Hover | Stretch |
 | Interceptor | Mad Max | 3 | 2 | 4 | Wheels | Stretch |
 | Herbie | The Love Bug | 2 | 5 | 2 | Wheels | Stretch |
+| '60s VW Drift Bug | 1960s Volkswagen Beetle | 4.5 | 4.5 | 2 | Wheels | Built. Gloss black, a racing H on the doors, open engine bay; its special makes it 4 times the size |
 
 Every vehicle has: ~400–800 triangles, one 128×128 texture, a 4-colour palette variant for
 duplicate picks, an idle animation, a boost VFX hook point, and a "hit" squash animation.
