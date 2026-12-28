@@ -4,28 +4,29 @@ Some characters are modelled, rigged and animated in [Blender](https://www.blend
 of being built from code. Blender is driven by Python scripts here, with no window, so a model
 is rebuilt from scratch by one command and the script is the source of truth.
 
-| Script      | Output                                  | Used by                       |
-| ----------- | --------------------------------------- | ----------------------------- |
-| `nazgul.py` | `apps/game/src/render/models/nazgul.glb` | `apps/game/src/render/rigged.ts` |
-| `cat.py` | `apps/game/src/render/models/cat.glb` (both barn cats) | `apps/game/src/render/rigged.ts`, `farm/critters.ts` |
-| `trees.py` | `apps/game/src/farm/treesAo.json` (shading in the crowns) | `apps/game/src/farm/treesAo.ts` |
-| `pumpkin.py` | `apps/game/src/render/models/pumpkins.glb` (pumpkin bodies and stem) | `apps/game/src/farm/plants.ts` |
-| `verdigris.py` | `apps/game/src/render/models/verdigris.glb` (canyon buttresses, boulders, rock towers) | `apps/game/src/render/verdigris/` |
-| `tractors.py` | `apps/game/src/render/models/tractors.glb` (a 1954 Allis-Chalmers WD45 and a 1953 Case SC) | `apps/game/src/farm/tractors.ts` |
-| `podracer.py` | `apps/game/src/render/models/podracer.glb` (the pod racer and its pilot) | `apps/game/src/render/blenderVehicles.ts` |
-| `corolla.py` | `apps/game/src/render/models/corolla.glb` ('95 Corolla) | `apps/game/src/render/blenderVehicles.ts` |
-| `landcruiser.py` | `apps/game/src/render/models/landcruiser.glb` ('89 Land Cruiser) | `apps/game/src/render/blenderVehicles.ts` |
-| `mach5.py` | `apps/game/src/render/models/mach5.glb` (the Mach 5) | `apps/game/src/render/blenderVehicles.ts` |
-| `delorean.py` | `apps/game/src/render/models/delorean.glb` (the DeLorean time machine) | `apps/game/src/render/blenderVehicles.ts` |
-| `mystery.py` | `apps/game/src/render/models/mystery.glb` (the Mystery Machine) | `apps/game/src/render/blenderVehicles.ts` |
-| `batmobile.py` | `apps/game/src/render/models/batmobile.glb` (the 1989 Batmobile) | `apps/game/src/render/blenderVehicles.ts` |
-| `chevy.py` | `apps/game/src/render/models/chevy.glb` (grandpa's 1988-93 Chevy C1500 pickup) | `apps/game/src/render/blenderVehicles.ts` |
-| `nitemare.py` | `apps/game/src/render/models/nitemare.glb` (Westley's Hot Wheel, a red race coupe) | `apps/game/src/render/blenderVehicles.ts` |
-| `rose.py` | `apps/game/src/render/models/rose.glb` (Rose's Hot Wheel, a purple sports coupe) | `apps/game/src/render/blenderVehicles.ts` |
-| `whitehorse.py` | `apps/game/src/render/models/whitehorse.glb` (Kirk & Pam: a white horse with a lifelike face from `horse_head.py`, and the two of them riding it, as MakeHuman people from `mh_riders.py`) | `apps/game/src/render/rigged.ts` |
-| `buildings.py --what vehicle-<id> --normalize` | `apps/game/src/render/models/ao/<id>.jpg` + `.json` (each code-built vehicle; for the Blender-built ones, their stand-ins) | `apps/game/src/render/vehicleAo.ts` |
-| `grandpa.py` | `apps/game/src/farm/grandpa/skin.json` (skin weights) | `apps/game/src/farm/grandpa/skin.ts` |
-| `buildings.py` | `apps/game/src/farm/buildingsAo.jpg` + `.json` (baked soft shadows) | `apps/game/src/farm/buildingsAo.ts` |
+| Script                                         | Output                                                                                                                                                                                     | Used by                                              |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------- |
+| `nazgul.py`                                    | `apps/game/src/render/models/nazgul.glb`                                                                                                                                                   | `apps/game/src/render/rigged.ts`                     |
+| `cat.py`                                       | `apps/game/src/render/models/cat.glb` (both barn cats)                                                                                                                                     | `apps/game/src/render/rigged.ts`, `farm/critters.ts` |
+| `trees.py`                                     | `apps/game/src/farm/treesAo.json` (shading in the crowns)                                                                                                                                  | `apps/game/src/farm/treesAo.ts`                      |
+| `pumpkin.py`                                   | `apps/game/src/render/models/pumpkins.glb` (pumpkin bodies and stem)                                                                                                                       | `apps/game/src/farm/plants.ts`                       |
+| `verdigris.py`                                 | `apps/game/src/render/models/verdigris.glb` (canyon buttresses, boulders, rock towers)                                                                                                     | `apps/game/src/render/verdigris/`                    |
+| `tractors.py`                                  | `apps/game/src/render/models/tractors.glb` (a 1954 Allis-Chalmers WD45 and a 1953 Case SC)                                                                                                 | `apps/game/src/farm/tractors.ts`                     |
+| `podracer.py`                                  | `apps/game/src/render/models/podracer.glb` (the pod racer and its pilot)                                                                                                                   | `apps/game/src/render/blenderVehicles.ts`            |
+| `corolla.py`                                   | `apps/game/src/render/models/corolla.glb` ('95 Corolla)                                                                                                                                    | `apps/game/src/render/blenderVehicles.ts`            |
+| `landcruiser.py`                               | `apps/game/src/render/models/landcruiser.glb` ('89 Land Cruiser)                                                                                                                           | `apps/game/src/render/blenderVehicles.ts`            |
+| `mach5.py`                                     | `apps/game/src/render/models/mach5.glb` (the Mach 5)                                                                                                                                       | `apps/game/src/render/blenderVehicles.ts`            |
+| `delorean.py`                                  | `apps/game/src/render/models/delorean.glb` (the DeLorean time machine)                                                                                                                     | `apps/game/src/render/blenderVehicles.ts`            |
+| `mystery.py`                                   | `apps/game/src/render/models/mystery.glb` (the Mystery Machine)                                                                                                                            | `apps/game/src/render/blenderVehicles.ts`            |
+| `batmobile.py`                                 | `apps/game/src/render/models/batmobile.glb` (the 1989 Batmobile)                                                                                                                           | `apps/game/src/render/blenderVehicles.ts`            |
+| `chevy.py`                                     | `apps/game/src/render/models/chevy.glb` (grandpa's 1988-93 Chevy C1500 pickup)                                                                                                             | `apps/game/src/render/blenderVehicles.ts`            |
+| `nitemare.py`                                  | `apps/game/src/render/models/nitemare.glb` (Westley's Hot Wheel, a red race coupe)                                                                                                         | `apps/game/src/render/blenderVehicles.ts`            |
+| `rose.py`                                      | `apps/game/src/render/models/rose.glb` (Rose's Hot Wheel, a purple sports coupe)                                                                                                           | `apps/game/src/render/blenderVehicles.ts`            |
+| `bug.py`                                       | `apps/game/src/render/models/bug.glb` (the '60s VW Drift Bug, black, with an H on its doors)                                                                                               | `apps/game/src/render/blenderVehicles.ts`            |
+| `whitehorse.py`                                | `apps/game/src/render/models/whitehorse.glb` (Kirk & Pam: a white horse with a lifelike face from `horse_head.py`, and the two of them riding it, as MakeHuman people from `mh_riders.py`) | `apps/game/src/render/rigged.ts`                     |
+| `buildings.py --what vehicle-<id> --normalize` | `apps/game/src/render/models/ao/<id>.jpg` + `.json` (each code-built vehicle; for the Blender-built ones, their stand-ins)                                                                 | `apps/game/src/render/vehicleAo.ts`                  |
+| `grandpa.py`                                   | `apps/game/src/farm/grandpa/skin.json` (skin weights)                                                                                                                                      | `apps/game/src/farm/grandpa/skin.ts`                 |
+| `buildings.py`                                 | `apps/game/src/farm/buildingsAo.jpg` + `.json` (baked soft shadows)                                                                                                                        | `apps/game/src/farm/buildingsAo.ts`                  |
 
 `kit.py` holds the shared helpers (swept tubes, lofts, cloth cards, skin weights, posing).
 `vehicle.py` holds the racing vehicles' helpers: lathes, lofts and plates, bevels and shading

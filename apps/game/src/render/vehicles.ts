@@ -506,8 +506,9 @@ export function buildCodeVehicle(id: string, accent: string): VehicleModel {
       return landCruiser(c);
     case 'whitehorse': // built in Blender; a riderless code-built horse stands in if it failed to load
       return hasRigged('whitehorse') ? whiteHorseRigged() : whiteHorse();
-    case 'nitemare': // Blender only; the nearest code-built coupe stands in if it failed to load
+    case 'nitemare': // Blender only; the nearest code-built car stands in if it failed to load
     case 'rose':
+    case 'bug':
       return corolla(c);
     default:
       return batmobile(c);

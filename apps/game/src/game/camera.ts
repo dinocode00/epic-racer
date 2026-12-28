@@ -5,26 +5,42 @@ import type { KartView } from '../render/kartView.ts';
 export class ChaseCam {
   readonly camera = new THREE.PerspectiveCamera(64, 16 / 9, 0.3, 6000);
   private pos = new THREE.Vector3();
+  private want = new THREE.Vector3();
   private up = new THREE.Vector3(0, 1, 0);
   private look = new THREE.Vector3();
   private fov = 64;
   private init = false;
   /** Ground height under a point (or -Infinity to skip), so the camera never sinks into a hill. */
   groundAt?: (x: number, z: number) => number;
+  /** Is there a low roof over the kart (a mine, a barn)? */
+  roofed?: () => boolean;
 
   update(v: KartView, speed: number, boosting: boolean, lookBack: boolean, dt: number): void {
     const dir = lookBack ? -1 : 1;
     // High and a little back, aimed well down the road so you can see what's coming
     // over the top of your own vehicle.
-    const dist = 6.4 + Math.min(1.6, Math.max(0, speed) / 25);
-    const want = v.pos
-      .clone()
-      .addScaledVector(v.fwd, -dist * dir)
-      .addScaledVector(v.up, Math.max(3.4, (v.model.userData.camHeight ?? 0) + 1.2));
+    // Behind a giant (the Drift Bug's special) it backs off and climbs, to see over the roof.
+    const big = v.size - 1;
+    let dist = 6.4 + Math.min(1.6, Math.max(0, speed) / 25) + big * 3.1;
+    let high = Math.max(3.4, (v.model.userData.camHeight ?? 0) + 1.2) + big * 2.5;
+    if (big > 0 && this.roofed?.()) high = Math.min(high, 5);
+    const want = this.want;
+    const place = () =>
+      want
+        .copy(v.pos)
+        .addScaledVector(v.fwd, -dist * dir)
+        .addScaledVector(v.up, high);
+    place();
+    // That far back can be inside a canyon wall: come in close enough to be clear of it.
+    if (big > 0.05 && this.groundAt)
+      for (let i = 0; i < 5 && want.y < this.groundAt(want.x, want.z) + 1.2; i++) {
+        dist *= 0.85;
+        place();
+      }
     const lookAt = v.pos
       .clone()
-      .addScaledVector(v.fwd, 12 * dir)
-      .addScaledVector(v.up, 0.4);
+      .addScaledVector(v.fwd, (12 + big * 4) * dir)
+      .addScaledVector(v.up, 0.4 + big * 0.4);
     if (!this.init) {
       this.pos.copy(want);
       this.look.copy(lookAt);

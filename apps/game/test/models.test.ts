@@ -118,6 +118,7 @@ const BLENDER_VEHICLES = [
   { file: 'chevy', nodes: ['body', 'exhaust', ...WHEELS] },
   { file: 'nitemare', nodes: ['body', 'exhaust_L', 'exhaust_R', ...WHEELS] },
   { file: 'rose', nodes: ['body', 'exhaust', ...WHEELS] },
+  { file: 'bug', nodes: ['body', 'exhaust', 'rear_L', 'rear_R', ...WHEELS] },
 ];
 describe.each(BLENDER_VEHICLES)('Blender vehicle $file', ({ file, nodes }) => {
   const g = gltfJson(`../src/render/models/${file}.glb`) as ReturnType<typeof gltfJson> & {

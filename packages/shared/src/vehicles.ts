@@ -28,6 +28,7 @@ export const VEHICLES: VehicleDef[] = [
   },
   { id: 'rose', name: "Rose's Hot Wheel", speed: 4.5, handling: 4, weight: 2, hover: false },
   { id: 'whitehorse', name: 'Kirk & Pam', speed: 4.5, handling: 4.5, weight: 3, hover: false },
+  { id: 'bug', name: "'60s VW Drift Bug", speed: 4.5, handling: 4.5, weight: 2, hover: false },
 ];
 
 export const vehicleById = (id: string): VehicleDef =>

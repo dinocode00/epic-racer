@@ -87,6 +87,14 @@ read on a split screen. Each has its own colour and sound.
 - Alternative: Button C, rotary saws. Saws come out of both sides for 3 s and cut anyone
   you side-swipe. Overlaps with the Nazgûl, so the jacks + robot are preferred.
 
+### '60s VW Drift Bug: Monster Bug
+
+- The Bug grows to 4 times its size in about half a second, stays that way for 5 s, then
+  shrinks back. Meanwhile it's about 40% faster, and nothing can stop it.
+- It drives right over anyone it touches: they're squashed flat, spring back up, and spin out
+  for about a second. A shield saves them from it.
+- Underground (the mine, the barns) it only grows to 2.4 times, so the driver can still see.
+
 ### Balance targets
 
 - Each special is worth about one Triple Boost plus one attack.

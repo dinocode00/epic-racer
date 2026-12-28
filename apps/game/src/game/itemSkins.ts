@@ -36,6 +36,7 @@ export const SPECIAL_NAMES: Record<SpecialKind, ItemSkin> = {
   missile: { icon: '🚀', name: 'Batmissile' },
   jacks: { icon: '🅰️', name: 'Auto-Jacks + Robot' },
   burst: { icon: '✨', name: 'Spark Burst' },
+  giant: { icon: '🪲', name: 'Monster Bug' },
 };
 
 /** The Drefahl Farm: the shared items, with Angel Wings carrying you ahead. */

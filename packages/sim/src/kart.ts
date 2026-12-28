@@ -20,7 +20,7 @@ import { M } from './dmath.ts';
 
 export type ItemKind =
   'boost' | 'boost3' | 'shot' | 'homing' | 'trap' | 'shield' | 'whip' | 'special' | 'eagle';
-export type SpecialKind = 'morgul' | 'flame' | 'missile' | 'jacks' | 'burst';
+export type SpecialKind = 'morgul' | 'flame' | 'missile' | 'jacks' | 'burst' | 'giant';
 
 /** Each vehicle's special ability. */
 export const SPECIAL_OF: Record<string, SpecialKind> = {
@@ -36,6 +36,7 @@ export const SPECIAL_OF: Record<string, SpecialKind> = {
   nitemare: 'flame',
   rose: 'burst',
   whitehorse: 'burst',
+  bug: 'giant',
 };
 /** Top-speed multiplier while a special runs (the jacks ride on a normal boost). */
 const SPECIAL_SPEED: Record<SpecialKind, number> = {
@@ -44,7 +45,23 @@ const SPECIAL_SPEED: Record<SpecialKind, number> = {
   missile: 1.35,
   jacks: 1.3,
   burst: 1.4,
+  giant: 1.42,
 };
+
+/**
+ * The Drift Bug's special: it swells to `size` times itself and drives over everyone. Under a
+ * roof (the mine, Moria, the barn) it only grows to `indoors`, or its driver couldn't see past it.
+ */
+export const GIANT = { time: 5, size: 4, indoors: 2.4, rate: 7 };
+/** The Drift Bug's own half width, half length and height (m), for what it drives over. */
+export const BUG_SIZE = { w: 0.86, l: 2.0, h: 1.46 };
+/** Big enough to drive over the others instead of bumping into them. */
+export const isGiant = (k: KartState): boolean => k.size > 1.5;
+/** Specials that nothing can stop while they run: no item or hazard touches them. */
+export const isUnstoppable = (k: KartState): boolean =>
+  k.special?.kind === 'missile' || k.special?.kind === 'giant';
+/** How long a kart that's been driven over stays flat. */
+export const SQUASH_TIME = 1.1;
 
 export interface KartParams {
   topSpeed: number;
@@ -127,6 +144,10 @@ export interface KartState {
   immuneTime: number;
   /** The vehicle's special ability while it runs. */
   special: { kind: SpecialKind; time: number; side: number } | null;
+  /** How many times its normal size it is just now (the Drift Bug's special; otherwise 1). */
+  size: number;
+  /** Seconds left of being squashed flat, after a giant drove over it. */
+  squashTime: number;
   /** Carried forward by a Great Eagle (the track item). */
   eagleTime: number;
   /**
@@ -257,6 +278,8 @@ export function createKart(
     shieldTime: 0,
     immuneTime: 0,
     special: null,
+    size: 1,
+    squashTime: 0,
     eagleTime: 0,
     eagleChase: null,
     threat: null,
@@ -354,6 +377,7 @@ export function stepKart(
   k.bump = Math.max(0, k.bump - dt * 3);
   k.hitCooldown = Math.max(0, k.hitCooldown - dt);
   k.slowTime = Math.max(0, k.slowTime - dt);
+  k.squashTime = Math.max(0, k.squashTime - dt);
 
   if (k.carry) return stepCarry(k, track, dt);
   if (k.rescueTime > 0) {
@@ -455,6 +479,11 @@ export function stepKart(
       if (into > 0.5 && k.drift.active) k.drift = { active: false, dir: 0, charge: 0 };
     }
     k.slide = 0;
+  }
+  // A giant is eased in from the edges, so its wheels stay on the road.
+  if (k.size > 1 && !open && !gap) {
+    const room = Math.max(1, half - BUG_SIZE.w * (k.size - 1));
+    if (Math.abs(lat) > room) lat = Math.sign(lat) * Math.max(room, Math.abs(lat) - 14 * dt);
   }
 
   k.speed = spd;

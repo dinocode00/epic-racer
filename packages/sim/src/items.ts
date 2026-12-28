@@ -1,7 +1,18 @@
 import type { PadState } from '@epic/shared';
 import { AI_KIDS, AI_NORMAL, AI_THINK, type AiStyle, aiLevelIndex } from './ai.ts';
 import { sDelta } from './hazards.ts';
-import { type ItemKind, type KartState, SPECIAL_OF, launch, spinOut } from './kart.ts';
+import {
+  BUG_SIZE,
+  GIANT,
+  type ItemKind,
+  type KartState,
+  SPECIAL_OF,
+  SQUASH_TIME,
+  isGiant,
+  isUnstoppable,
+  launch,
+  spinOut,
+} from './kart.ts';
 import type { Track } from './track.ts';
 import { cross, dot, sub } from './vec.ts';
 import { cloneData, refill } from './snapshot.ts';
@@ -464,10 +475,10 @@ export class ItemSystem {
 
   // ------------------------------------------------------------------ hits
 
-  /** An item hit: spin out, unless shielded, immune, carried, or a Batmissile. */
+  /** An item hit: spin out, unless shielded, immune, carried or unstoppable. */
   hit(k: KartState, by: number, slow = 0): boolean {
     if (k.immuneTime > 0 || k.eagleTime > 0 || k.rescueTime > 0) return false;
-    if (k.special?.kind === 'missile') return false;
+    if (isUnstoppable(k)) return false;
     if (k.shieldTime > 0) {
       k.shieldTime = 0;
       k.immuneTime = 0.6;
@@ -498,6 +509,11 @@ export class ItemSystem {
       case 'missile':
         k.special = { kind, time: 3, side: 0 };
         k.drift = { active: false, dir: 0, charge: 0 };
+        break;
+      case 'giant':
+        // It grows and shrinks in specials(); nothing can stop it meanwhile.
+        k.special = { kind, time: GIANT.time, side: 0 };
+        k.stunTime = k.wobbleTime = k.slowTime = 0;
         break;
       case 'burst': {
         // A blast of purple sparks: everyone close by is stopped in their tracks (a shield
@@ -540,6 +556,7 @@ export class ItemSystem {
   private specials(dt: number): void {
     for (const A of this.karts) {
       const sp = A.special;
+      if (sp?.kind === 'giant' || A.size > 1) this.giant(A, dt);
       if (!sp) continue;
       sp.time -= dt;
       if (sp.time <= 0) {
@@ -575,6 +592,36 @@ export class ItemSystem {
           if (along < -1.5 && along > -14 && Math.abs(dot(rel, right)) < 2.2 - along * 0.05)
             this.hit(B, A.id, 0.6);
         }
+      }
+    }
+  }
+
+  /** The Drift Bug's special: grow, squash whoever is underneath, and shrink again in time. */
+  private giant(A: KartState, dt: number): void {
+    const step = GIANT.rate * dt;
+    const L = this.track.length;
+    // Down to size before it goes under a roof, and until its tail is out again.
+    const roof = (this.track.def.tunnels ?? []).some(([a, b]) => A.s > a - 30 && A.s < b + 12);
+    const full = roof ? GIANT.indoors : GIANT.size;
+    const on = A.special?.kind === 'giant' && A.special.time > (full - 1) / GIANT.rate;
+    const want = on ? full : 1;
+    A.size += Math.max(-step, Math.min(step, want - A.size));
+    if (!isGiant(A) || A.rescueTime > 0 || A.eagleTime > 0) return;
+    const right = cross(A.fwd, A.up);
+    for (const B of this.karts) {
+      if (B === A || isGiant(B) || Math.abs(sDelta(A.s, B.s, L)) > 40) continue;
+      const rel = sub(B.pos, A.pos);
+      const up = dot(rel, A.up);
+      if (up < -1.5 || up > BUG_SIZE.h * A.size) continue;
+      if (Math.abs(dot(rel, A.fwd)) > BUG_SIZE.l * A.size + 1) continue;
+      if (Math.abs(dot(rel, right)) > BUG_SIZE.w * A.size + 0.7) continue;
+      const shielded = B.shieldTime > 0;
+      if (this.hit(B, A.id)) {
+        B.squashTime = SQUASH_TIME;
+        B.slide = 0;
+      } else if (shielded) {
+        // The shield takes the whole of the giant passing over, not just its front wheels.
+        B.immuneTime = Math.max(B.immuneTime, 1.5);
       }
     }
   }
@@ -753,9 +800,11 @@ export class ItemSystem {
               ? near((a, s) => a < -2 && a > -16 && Math.abs(s) < 3)
               : kind === 'missile'
                 ? near((a, s) => a > 0 && a < 30 && Math.abs(s) < 4)
-                : kind === 'burst'
-                  ? near((a, s) => M.hypot(a, s) < BURST_RADIUS * 0.7)
-                  : near((a) => a > 5 && a < 80);
+                : kind === 'giant'
+                  ? near((a, s) => a > -6 && a < 45 && Math.abs(s) < 7)
+                  : kind === 'burst'
+                    ? near((a, s) => M.hypot(a, s) < BURST_RADIUS * 0.7)
+                    : near((a) => a > 5 && a < 80);
         if (go || t > wait(7)) fire();
         break;
       }

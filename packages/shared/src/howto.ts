@@ -56,6 +56,11 @@ export const VEHICLE_SPECIALS: Record<string, { icon: string; name: string; text
     name: 'Spark Burst',
     text: 'Explodes in purple sparks that stop every racer around you, then boosts you away.',
   },
+  bug: {
+    icon: '🪲',
+    name: 'Monster Bug',
+    text: 'Grows to 4 times its size, speeds up and flattens anyone it drives over, who spins out.',
+  },
 };
 const SPECIALS: Record<string, string> = Object.fromEntries(
   Object.entries(VEHICLE_SPECIALS).map(([id, sp]) => [id, `<b>${sp.name}</b>: ${sp.text}`]),

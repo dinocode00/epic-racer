@@ -191,6 +191,7 @@ export class RaceSession {
     this.cams.forEach((c, i) => {
       const k = this.race.karts[this.humans[this.viewers[i]!]!]!;
       c.groundAt = (x, z) => (underground(k.s) ? -Infinity : this.world.groundHeight(x, z));
+      c.roofed = () => underground(k.s);
     });
 
     this.hudRoot = document.getElementById('hud')!;
