@@ -1,6 +1,18 @@
 {
   "farm:2": [
     {
+      "name": "REX",
+      "vehicle": "Nazgûl",
+      "time": 475.383,
+      "at": 1798426474979
+    },
+    {
+      "name": "WES",
+      "vehicle": "DeLorean",
+      "time": 475.467,
+      "at": 1798426474980
+    },
+    {
       "name": "PAD1",
       "vehicle": "Westley's Hot Wheel",
       "time": 480.7,
@@ -47,18 +59,6 @@
       "vehicle": "'89 Land Cruiser",
       "time": 494.183,
       "at": 1798151397996
-    },
-    {
-      "name": "KADE",
-      "vehicle": "Mach 5",
-      "time": 495.367,
-      "at": 1798236609415
-    },
-    {
-      "name": "REX",
-      "vehicle": "Grandpa's Chevy",
-      "time": 496.333,
-      "at": 1798235876981
     }
   ],
   "middleEarth:2": [
