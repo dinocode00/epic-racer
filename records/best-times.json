@@ -177,6 +177,18 @@
   ],
   "verdigris-2:2": [
     {
+      "name": "WES",
+      "vehicle": "Rose's Hot Wheel",
+      "time": 309.667,
+      "at": 1798425569926
+    },
+    {
+      "name": "REX",
+      "vehicle": "Batmobile",
+      "time": 314.9,
+      "at": 1798425569927
+    },
+    {
       "name": "REX",
       "vehicle": "'89 Land Cruiser",
       "time": 322.017,
@@ -223,12 +235,6 @@
       "vehicle": "Mystery Machine",
       "time": 372.967,
       "at": 1798313633339
-    },
-    {
-      "name": "WES",
-      "vehicle": "Rose's Hot Wheel",
-      "time": 379.8,
-      "at": 1798419564185
     }
   ],
   "verdigris:2": [
