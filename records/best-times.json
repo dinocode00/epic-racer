@@ -189,6 +189,12 @@
       "at": 1798313633337
     },
     {
+      "name": "REX",
+      "vehicle": "'89 Land Cruiser",
+      "time": 323.483,
+      "at": 1798419564184
+    },
+    {
       "name": "T",
       "vehicle": "Mach 5",
       "time": 331.433,
@@ -217,6 +223,12 @@
       "vehicle": "Mystery Machine",
       "time": 372.967,
       "at": 1798313633339
+    },
+    {
+      "name": "WES",
+      "vehicle": "Rose's Hot Wheel",
+      "time": 379.8,
+      "at": 1798419564185
     }
   ],
   "verdigris:2": [
